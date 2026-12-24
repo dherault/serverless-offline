@@ -2,7 +2,17 @@
 
 All notable changes to this project will be documented in this file. Dates are displayed in UTC.
 
+#### [v14.8.6](https://github.com/dherault/serverless-offline/compare/v14.8.5...v14.8.6)
+
+- Update jsonpath-plus to 11.0.1 [`#1932`](https://github.com/dherault/serverless-offline/pull/1932)
+- fix: Remove the unused nock dependency [`#1933`](https://github.com/dherault/serverless-offline/pull/1933)
+- Fix vulnerabilities [`f9c977e`](https://github.com/dherault/serverless-offline/commit/f9c977e0cf4f8a0d8cf1da4db302e6e3b424f24a)
+- fix(deps): vulnerability in jsonpath-plus [`6d676cb`](https://github.com/dherault/serverless-offline/commit/6d676cbe309fe537997042a32fb9c773e351a0c6)
+- fix(deps)!: Require Node 22 for jsonpath-plus 11 [`e48e47c`](https://github.com/dherault/serverless-offline/commit/e48e47cd0f8acf8b05fb1440b530b3e27b6f9a2a)
+
 #### [v14.8.5](https://github.com/dherault/serverless-offline/compare/v14.8.4...v14.8.5)
+
+> 18 November 2026
 
 - fix: Remove the deprecated dependencies and fix npm audit findings [`#1929`](https://github.com/dherault/serverless-offline/pull/1929)
 - ci: Pin the runner to Ubuntu 24.04 [`#1930`](https://github.com/dherault/serverless-offline/pull/1930)
