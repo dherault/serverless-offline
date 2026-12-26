@@ -2,7 +2,14 @@
 
 All notable changes to this project will be documented in this file. Dates are displayed in UTC.
 
+#### [v14.8.7](https://github.com/dherault/serverless-offline/compare/v14.8.6...v14.8.7)
+
+- fix: Move tree-kill to devDependencies [`#1935`](https://github.com/dherault/serverless-offline/pull/1935)
+- docs: Fix README statements that contradict the code [`#1936`](https://github.com/dherault/serverless-offline/pull/1936)
+
 #### [v14.8.6](https://github.com/dherault/serverless-offline/compare/v14.8.5...v14.8.6)
+
+> 24 December 2026
 
 - Update jsonpath-plus to 11.0.1 [`#1932`](https://github.com/dherault/serverless-offline/pull/1932)
 - fix: Remove the unused nock dependency [`#1933`](https://github.com/dherault/serverless-offline/pull/1933)
