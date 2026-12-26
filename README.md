@@ -121,7 +121,7 @@ All CLI options are optional:
 #### corsAllowHeaders
 
 Used as default Access-Control-Allow-Headers header value for responses. Delimit multiple values with commas.<br />
-Default: 'accept,content-type,x-api-key'
+Default: 'accept,content-type,x-api-key,authorization'
 
 #### corsAllowOrigin
 
@@ -469,8 +469,8 @@ This will allow the docker container to look up any information about layers, do
 
 - AWS as a provider, it won't work with other provider types.
 - Layers that are compatible with your runtime.
-- ARNs for layers. Local layers are not yet supported.
-- A local AWS account set-up that can query and download layers.
+- ARNs for layers. To use a local ZIP file or directory for an ARN, see [`localLayers`](#locallayers-1).
+- A local AWS account set-up that can query and download layers, unless all of them are mapped with `localLayers`.
 
 If you're using least-privilege principals for your AWS roles, this policy should get you by:
 
@@ -577,9 +577,9 @@ The Custom authorizer is passed an `event` object as below:
 }
 ```
 
-The `methodArn` does not include the Account id or API id.
+The Account id and API id in the `methodArn` are placeholders, not real ids.
 
-The plugin only supports retrieving tokens from headers. You can configure the header as below:
+The plugin supports retrieving tokens from headers and, for authorizers with `type: request`, from query string parameters (e.g. `method.request.querystring.token`). You can configure the header as below:
 
 ```js
 "authorizer": {
@@ -597,7 +597,9 @@ Example:
 
 > Unix: `export AUTHORIZER='{"principalId": "123"}'`
 
-> Windows: `SET AUTHORIZER='{"principalId": "123"}'`
+> Windows (cmd): `SET AUTHORIZER={"principalId": "123"}`
+
+> Windows (PowerShell): `$env:AUTHORIZER='{"principalId": "123"}'`
 
 ### JWT authorizers
 
@@ -608,11 +610,12 @@ only enabled with the `--ignoreJWTSignature` flag. Make sure to only set this fl
 
 ### Serverless plugin authorizers
 
-If your authentication needs are custom and not satisfied by the existing capabilities of the Serverless offline project, you can inject your own authentication strategy. To inject a custom strategy for Lambda invocation, you define a custom variable under `offline` called `customAuthenticationProvider` in the serverless.yml file. The value of the custom variable will be used to `require(your customAuthenticationProvider value)` where the location is expected to return a function with the following signature.
+If your authentication needs are custom and not satisfied by the existing capabilities of the Serverless offline project, you can inject your own authentication strategy. To inject a custom strategy for Lambda invocation, you define a custom variable under `custom.offline` called `customAuthenticationProvider` in the serverless.yml file. The value of the custom variable will be used to `require(your customAuthenticationProvider value)` where the location is expected to return a function with the following signature.
 
 ```yaml
-offline:
-  customAuthenticationProvider: ./path/to/custom-authentication-provider
+custom:
+  offline:
+    customAuthenticationProvider: ./path/to/custom-authentication-provider
 ```
 
 ```js
@@ -747,7 +750,7 @@ Works out of the box.
 [Serverless doc](https://serverless.com/framework/docs/providers/aws/events/apigateway#lambda-proxy-integration)
 ~ [AWS doc](http://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-create-api-as-simple-proxy-for-lambda.html)
 
-Works out of the box. See examples in the manual_test directory.
+Works out of the box. See examples in the [`tests/manual`](./tests/manual) directory.
 
 ### HTTP Proxy
 
@@ -910,7 +913,7 @@ You can change this profile directly in the code or by setting proper environmen
 ## Simulation quality
 
 This plugin simulates API Gateway for many practical purposes, good enough for development - but is not a perfect simulator.
-Specifically, Lambda currently runs on Node.js v20.x, v22.x and v24.x ([AWS Docs](https://docs.aws.amazon.com/lambda/latest/dg/current-supported-versions.html)), whereas _Offline_ runs on your own runtime where no memory limits are enforced.
+Specifically, Lambda currently runs on Node.js v22.x, v24.x and v26.x ([AWS Docs](https://docs.aws.amazon.com/lambda/latest/dg/current-supported-versions.html)), whereas _Offline_ runs on your own runtime where no memory limits are enforced.
 
 ## Usage with other plugins
 

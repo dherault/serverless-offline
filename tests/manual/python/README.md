@@ -4,5 +4,5 @@
 
 In the plugin directory:
 `npm link`
-`cd manual_test_python`
+`cd tests/manual/python`
 `npm link serverless-offline`

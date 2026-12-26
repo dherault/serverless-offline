@@ -4,5 +4,5 @@
 
 In the plugin directory:
 `npm link`
-`cd manual_test_ruby`
+`cd tests/manual/ruby`
 `npm link serverless-offline`

@@ -4,7 +4,7 @@
 
 In the plugin directory:
 `npm link`
-`cd manual_test_nodejs`
+`cd tests/manual/nodejs`
 `npm link serverless-offline`
 
 ## Testing signals
