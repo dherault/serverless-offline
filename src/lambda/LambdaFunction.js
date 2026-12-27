@@ -243,18 +243,25 @@ export default class LambdaFunction {
     const data = await readFile(this.#artifact)
     const zip = await jszip.loadAsync(data)
 
-    await Promise.all(
-      entries(zip.files).map(async ([filename, jsZipObj]) => {
-        const fileData = await jsZipObj.async("nodebuffer")
-        if (filename.endsWith("/")) {
-          return undefined
-        }
-        await mkdir(join(this.#codeDir, dirname(filename)), { recursive: true })
-        return writeFile(join(this.#codeDir, filename), fileData, {
-          mode: jsZipObj.unixPermissions,
-        })
-      }),
-    )
+    // Bound the number of open files when extracting large archives such as Java packages.
+    const files = entries(zip.files)
+    const batchSize = 32
+    for (let offset = 0; offset < files.length; offset += batchSize) {
+      const batch = files.slice(offset, offset + batchSize)
+      // oxlint-disable-next-line no-await-in-loop
+      await Promise.all(
+        batch.map(async ([filename, jsZipObj]) => {
+          if (filename.endsWith("/")) {
+            return undefined
+          }
+          const fileData = await jsZipObj.async("nodebuffer")
+          await mkdir(join(this.#codeDir, dirname(filename)), { recursive: true })
+          return writeFile(join(this.#codeDir, filename), fileData, {
+            mode: jsZipObj.unixPermissions,
+          })
+        }),
+      )
+    }
   }
 
   async #initialize() {

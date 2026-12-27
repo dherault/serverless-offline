@@ -1,13 +1,16 @@
 import assert from "node:assert"
-import { mkdtemp, rm } from "node:fs/promises"
+import { mkdtemp, readdir, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join as pathJoin } from "node:path"
 // import { performance } from 'node:perf_hooks'
 import process from "node:process"
+import { mock } from "node:test"
 
 import { join } from "desm"
+import jszip from "jszip"
 
 import { DEFAULT_LAMBDA_TIMEOUT } from "../../config/index.js"
+import HandlerRunner from "../handler-runner/index.js"
 import LambdaFunction from "../LambdaFunction.js"
 
 describe("LambdaFunction", () => {
@@ -201,7 +204,7 @@ describe("LambdaFunction", () => {
     )
   })
 
-  describe("when the deployment artifact can't be extracted", () => {
+  describe("deployment artifact extraction", () => {
     let servicePath
 
     beforeEach(async () => {
@@ -212,14 +215,12 @@ describe("LambdaFunction", () => {
       await rm(servicePath, { force: true, recursive: true })
     })
 
-    it("should return to IDLE after the failed invocation", async () => {
-      const lambdaFunction = new LambdaFunction(
+    function createLambdaFunction(artifact) {
+      return new LambdaFunction(
         functionName,
         {
           handler: "handler.handler",
-          package: {
-            artifact: pathJoin(servicePath, "does-not-exist.zip"),
-          },
+          package: { artifact },
         },
         {
           config: {
@@ -235,6 +236,43 @@ describe("LambdaFunction", () => {
         },
         {},
       )
+    }
+
+    it("should limit concurrent extraction and finish all files before invoking the handler", async () => {
+      const artifact = pathJoin(servicePath, "handler.zip")
+      await writeFile(artifact, "")
+      const lambdaFunction = createLambdaFunction(artifact)
+      const files = {}
+      let active = 0
+      let peak = 0
+      async function readEntry() {
+        active += 1
+        peak = Math.max(peak, active)
+        await Promise.resolve()
+        active -= 1
+        return "data"
+      }
+      for (let i = 0; i < 64; i += 1) {
+        files[`lib/${i}.class`] = { async: readEntry }
+      }
+
+      const load = mock.method(jszip, "loadAsync", async () => ({ files }))
+      const run = mock.method(HandlerRunner.prototype, "run", async () => {
+        const extracted = await readdir(servicePath, { recursive: true })
+        return extracted.filter((file) => file.endsWith(".class")).length
+      })
+      try {
+        assert.strictEqual(await lambdaFunction.runHandler(), 64)
+        assert.ok(peak < 64, `all ${peak} files were extracted concurrently`)
+      } finally {
+        run.mock.restore()
+        load.mock.restore()
+        await lambdaFunction.cleanup()
+      }
+    })
+
+    it("should return to IDLE after the failed invocation", async () => {
+      const lambdaFunction = createLambdaFunction(pathJoin(servicePath, "does-not-exist.zip"))
 
       await assert.rejects(lambdaFunction.runHandler(), { code: "ENOENT" })
 
