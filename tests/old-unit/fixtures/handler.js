@@ -205,3 +205,8 @@ exports.fn11 = (event, context, cb) =>
       "Set-Cookie": "mycookie=123",
     },
   })
+
+// the encoded bytes aren't valid UTF-8
+exports.base64Body = async function base64Body() {
+  return "UEsDBP/+AA=="
+}
