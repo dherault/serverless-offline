@@ -1,4 +1,5 @@
 import assert from "node:assert"
+import { Buffer } from "node:buffer"
 
 import OfflineBuilder from "./support/OfflineBuilder.js"
 import ServerlessBuilder from "./support/ServerlessBuilder.js"
@@ -111,6 +112,53 @@ describe("Offline", () => {
       assert.strictEqual(res.statusCode, 200)
 
       await offline.end(true)
+    })
+
+    describe("contentHandling", () => {
+      const http = {
+        integration: "lambda",
+        method: "GET",
+        path: "index",
+        response: {
+          contentHandling: "CONVERT_TO_BINARY",
+          headers: {
+            "Content-Type": "'application/zip'",
+          },
+        },
+      }
+
+      it("should convert a base64 encoded response to binary", async () => {
+        const offline = new OfflineBuilder().addFunctionConfig("index", {
+          events: [{ http }],
+          handler: "tests/old-unit/fixtures/handler.base64Body",
+        })
+
+        const server = await offline.toObject()
+
+        const res = await server.inject("/dev/index")
+
+        await offline.end(true)
+
+        assert.strictEqual(res.headers["content-type"], "application/zip")
+        assert.strictEqual(res.statusCode, 200)
+        assert.deepEqual(res.rawPayload, Buffer.from("UEsDBP/+AA==", "base64"))
+      })
+
+      it("should not convert an error response", async () => {
+        const offline = new OfflineBuilder().addFunctionConfig("index", {
+          events: [{ http }],
+          handler: "tests/old-unit/fixtures/handler.usersIndex3",
+        })
+
+        const server = await offline.toObject()
+
+        const res = await server.inject("/dev/index")
+
+        await offline.end(true)
+
+        assert.strictEqual(res.statusCode, 401)
+        assert.match(res.payload, /\[401]/)
+      })
     })
 
     describe("error handling", () => {

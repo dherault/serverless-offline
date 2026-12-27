@@ -538,7 +538,11 @@ export default class HttpServer {
       log.debug("_____ HANDLER RESOLVED _____")
 
       let responseName = "default"
-      const { contentHandling, responseContentType } = endpoint
+      const { responseContentType } = endpoint
+
+      // Serverless defines it in `response`, the serverless-apigwy-binary plugin
+      // defined it directly in the http event
+      const contentHandling = endpoint.response?.contentHandling ?? endpoint.contentHandling
 
       /* RESPONSE SELECTION (among endpoint's possible responses) */
 
@@ -714,7 +718,12 @@ export default class HttpServer {
 
         response.statusCode = statusCode
 
-        if (contentHandling === "CONVERT_TO_BINARY") {
+        // Serverless only sets it for the 2xx responses, errors are sent as they are
+        if (
+          contentHandling === "CONVERT_TO_BINARY" &&
+          String(statusCode).startsWith("2") &&
+          typeof result === "string"
+        ) {
           response.encoding = "binary"
           response.source = Buffer.from(result, "base64")
           response.variety = "buffer"
