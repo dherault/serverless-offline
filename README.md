@@ -290,6 +290,8 @@ By default you can send your requests to `http://localhost:3000/`. Please note t
 
 ## Run modes
 
+If `package.artifact` is set on a function or service, Serverless Offline extracts the archive before the first invocation. Files are extracted in batches to avoid exhausting open file handles on large packages.
+
 ### node.js
 
 Lambda handlers with `serverless-offline` for the `node.js` runtime can run in different execution modes, each with its own pros and cons. They are currently mutually exclusive and it's not possible to use a combination, e.g. use `in-process` for one Lambda, and `worker-threads` for another. It is planned to combine the flags into one single flag in the future and also add support for combining run modes.
