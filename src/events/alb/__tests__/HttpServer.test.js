@@ -1,4 +1,6 @@
 import assert from "node:assert"
+import { Buffer } from "node:buffer"
+import { gzipSync } from "node:zlib"
 
 import AlbEventDefinition from "../AlbEventDefinition.js"
 import HttpServer from "../HttpServer.js"
@@ -6,9 +8,13 @@ import HttpServer from "../HttpServer.js"
 function createLambda(runHandler) {
   return {
     get() {
+      let event
+
       return {
-        runHandler,
-        setEvent() {},
+        runHandler: () => runHandler(event),
+        setEvent(_event) {
+          event = _event
+        },
       }
     },
   }
@@ -84,5 +90,67 @@ describe("ALB HttpServer", () => {
     const response = await fetch(`${url}/foo`)
 
     assert.strictEqual(response.status, 502)
+  })
+
+  describe("request body", () => {
+    // not valid UTF-8
+    const binary = Buffer.from("89504e47ff00", "hex")
+
+    async function getEvent(body, headers) {
+      const url = await startServer(async (event) => ({
+        body: JSON.stringify(event),
+        statusCode: 200,
+      }))
+
+      const response = await fetch(`${url}/foo`, { body, headers, method: "POST" })
+
+      return response.json()
+    }
+
+    ;[
+      "application/javascript",
+      "application/json",
+      "application/json; charset=utf-8",
+      "application/xml",
+      "text/plain",
+    ].forEach((contentType) => {
+      it(`should pass on a ${contentType} body as it is`, async () => {
+        const event = await getEvent('{"foo":"bär"}', { "Content-Type": contentType })
+
+        assert.strictEqual(event.body, '{"foo":"bär"}')
+        assert.strictEqual(event.isBase64Encoded, false)
+      })
+    })
+    ;[
+      "application/octet-stream",
+      "application/x-www-form-urlencoded",
+      "image/png",
+      "multipart/form-data; boundary=foo",
+    ].forEach((contentType) => {
+      it(`should base64 encode a ${contentType} body`, async () => {
+        const event = await getEvent(binary, { "Content-Type": contentType })
+
+        assert.strictEqual(event.body, binary.toString("base64"))
+        assert.strictEqual(event.isBase64Encoded, true)
+      })
+    })
+
+    it("should base64 encode a compressed body", async () => {
+      const body = gzipSync('{"foo":"bar"}')
+      const event = await getEvent(body, {
+        "Content-Encoding": "gzip",
+        "Content-Type": "application/json",
+      })
+
+      assert.strictEqual(event.body, body.toString("base64"))
+      assert.strictEqual(event.isBase64Encoded, true)
+    })
+
+    it("should not base64 encode an empty body", async () => {
+      const event = await getEvent("", { "Content-Type": "image/png" })
+
+      assert.strictEqual(event.body, "")
+      assert.strictEqual(event.isBase64Encoded, false)
+    })
   })
 })
