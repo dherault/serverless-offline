@@ -1,8 +1,25 @@
+import { env as hostEnv, platform } from "node:process"
 import { MessageChannel, Worker } from "node:worker_threads"
 
 import { join } from "desm"
 
 import { log } from "../../../utils/log.js"
+
+// host environment variables which os.tmpdir() reads on Windows, without them it
+// returns "undefined\\temp"
+const WINDOWS_TEMP_ENV_KEYS = ["SystemRoot", "TEMP", "TMP"]
+
+function getHostEnv(env) {
+  // os.tmpdir() prefers TEMP over TMP: the TEMP of the host must not take
+  // precedence if the function only sets TMP
+  if (platform !== "win32" || "TEMP" in env || "TMP" in env) {
+    return {}
+  }
+
+  return Object.fromEntries(
+    WINDOWS_TEMP_ENV_KEYS.filter((key) => key in hostEnv).map((key) => [key, hostEnv[key]]),
+  )
+}
 
 export default class WorkerThreadRunner {
   #env = null
@@ -32,7 +49,7 @@ export default class WorkerThreadRunner {
 
     const workerThread = new Worker(join(import.meta.url, "workerThreadHelper.js"), {
       // don't pass process.env from the main process!
-      env: this.#env,
+      env: { ...getHostEnv(this.#env), ...this.#env },
       workerData: this.#workerData,
     })
 
