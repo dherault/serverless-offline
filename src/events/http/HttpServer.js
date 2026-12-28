@@ -42,8 +42,6 @@ const { assign, entries, keys } = Object
 export default class HttpServer {
   #apiKeysValues = null
 
-  #customAuthStrategyNames = new Set()
-
   #hasPrivateHttpEvent = false
 
   #lambda = null
@@ -323,17 +321,17 @@ export default class HttpServer {
 
       const strategy = provider(endpoint, functionKey, method, path)
 
-      // the provider is called for every endpoint and might return the same
-      // strategy each time, but hapi throws if a name is registered twice
-      if (!this.#customAuthStrategyNames.has(strategy.name)) {
-        const schemeName = `${strategy.scheme}-${strategy.name}`
+      // the provider is called for every endpoint and might return the same names
+      // each time, but hapi throws if a name is registered twice. Create a unique
+      // scheme and strategy per endpoint, as the returned strategies might differ.
+      const authKey = `${endpoint.isHttpApi ? "httpApi" : "http"}-${functionKey}-${method}-${path}`
+      const authSchemeName = `${strategy.scheme}-${authKey}`
+      const authStrategyName = `${strategy.name}-${authKey}`
 
-        this.#server.auth.scheme(schemeName, strategy.getAuthenticateFunction)
-        this.#server.auth.strategy(strategy.name, schemeName)
-        this.#customAuthStrategyNames.add(strategy.name)
-      }
+      this.#server.auth.scheme(authSchemeName, strategy.getAuthenticateFunction)
+      this.#server.auth.strategy(authStrategyName, authSchemeName)
 
-      return strategy.name
+      return authStrategyName
     }
 
     if (this.#options.noAuth) {

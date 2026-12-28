@@ -1370,8 +1370,8 @@ describe("Offline error handling and startup", () => {
         })
         .addFunctionConfig("fn1", {
           events: [
-            { http: { method: "GET", path: "one" } },
-            { httpApi: { method: "GET", path: "/two" } },
+            { http: { method: "GET", path: "/one" } },
+            { httpApi: { method: "GET", path: "/one" } },
           ],
           handler: "tests/old-unit/fixtures/handler.authorizer",
         })
@@ -1380,13 +1380,13 @@ describe("Offline error handling and startup", () => {
           handler: "tests/old-unit/fixtures/handler.authorizer",
         })
 
-    it("should share a strategy between endpoints", async () => {
+    it("should support the same strategy for several endpoints", async () => {
       offline = createOffline("sharedStrategy")
 
       const server = await offline.toObject()
 
       const one = await server.inject("/dev/one")
-      const two = await server.inject("/two")
+      const two = await server.inject("/one")
       const three = await server.inject("/dev/three")
 
       assert.strictEqual(parse(one.payload).user, "shared")
@@ -1394,7 +1394,7 @@ describe("Offline error handling and startup", () => {
       assert.strictEqual(parse(three.payload).user, "shared")
     })
 
-    it("should support different strategies with the same scheme name", async () => {
+    it("should support different strategies with the same name", async () => {
       offline = createOffline("strategyPerFunction")
 
       const server = await offline.toObject()

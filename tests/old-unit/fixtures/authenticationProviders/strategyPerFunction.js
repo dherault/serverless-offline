@@ -10,7 +10,7 @@ module.exports = function authenticationProvider(endpoint, functionKey) {
       }
     },
 
-    name: functionKey,
+    name: "strategy",
     scheme: "scheme",
   }
 }
