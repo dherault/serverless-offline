@@ -9,12 +9,16 @@ import { log } from "../../../utils/log.js"
 // returns "undefined\\temp"
 const WINDOWS_TEMP_ENV_KEYS = ["SystemRoot", "TEMP", "TMP"]
 
-function getHostEnv() {
-  return platform === "win32"
-    ? Object.fromEntries(
-        WINDOWS_TEMP_ENV_KEYS.filter((key) => key in hostEnv).map((key) => [key, hostEnv[key]]),
-      )
-    : {}
+function getHostEnv(env) {
+  // os.tmpdir() prefers TEMP over TMP: the TEMP of the host must not take
+  // precedence if the function only sets TMP
+  if (platform !== "win32" || "TEMP" in env || "TMP" in env) {
+    return {}
+  }
+
+  return Object.fromEntries(
+    WINDOWS_TEMP_ENV_KEYS.filter((key) => key in hostEnv).map((key) => [key, hostEnv[key]]),
+  )
 }
 
 export default class WorkerThreadRunner {
@@ -45,7 +49,7 @@ export default class WorkerThreadRunner {
 
     const workerThread = new Worker(join(import.meta.url, "workerThreadHelper.js"), {
       // don't pass process.env from the main process!
-      env: { ...getHostEnv(), ...this.#env },
+      env: { ...getHostEnv(this.#env), ...this.#env },
       workerData: this.#workerData,
     })
 
