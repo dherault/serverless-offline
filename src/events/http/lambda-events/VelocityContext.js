@@ -5,7 +5,7 @@ import { env } from "node:process"
 import { decodeJwt } from "jose"
 import jsEscapeString from "js-string-escape"
 
-import { isPlainObject, jsonPath, parseHeaders } from "../../../utils/index.js"
+import { detectEncoding, isPlainObject, jsonPath, parseHeaders } from "../../../utils/index.js"
 
 const { parse, stringify } = JSON
 const { assign, entries, fromEntries } = Object
@@ -26,6 +26,11 @@ function escapeJavaScript(x) {
   }
 
   return x
+}
+
+// encodes to application/x-www-form-urlencoded, e.g. a space becomes a "+"
+function urlEncode(x) {
+  return new URLSearchParams([["", x]]).toString().slice("=".length)
 }
 
 /*
@@ -69,6 +74,9 @@ export default class VelocityContext {
     if (token && token.split(" ")[0] === "Bearer") {
       ;[, token] = token.split(" ")
     }
+
+    // e.g. the payload of a multipart/form-data request is a binary string
+    const encoding = detectEncoding(this.#request)
 
     if (!authorizer) authorizer = {}
 
@@ -123,12 +131,12 @@ export default class VelocityContext {
         path,
       },
       util: {
-        base64Decode: (x) => Buffer.from(x.toString(), "base64").toString("binary"),
-        base64Encode: (x) => Buffer.from(x.toString(), "binary").toString("base64"),
+        base64Decode: (x) => Buffer.from(x.toString(), "base64").toString(encoding),
+        base64Encode: (x) => Buffer.from(x.toString(), encoding).toString("base64"),
         escapeJavaScript,
         parseJson: parse,
         urlDecode: (x) => decodeURIComponent(x.replaceAll("+", " ")),
-        urlEncode: encodeURI,
+        urlEncode,
       },
     }
   }
