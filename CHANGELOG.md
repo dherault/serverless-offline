@@ -2,7 +2,15 @@
 
 All notable changes to this project will be documented in this file. Dates are displayed in UTC.
 
+#### [v14.9.1](https://github.com/dherault/serverless-offline/compare/v14.9.0...v14.9.1)
+
+- fix: Accept ARNs and aliases as the function name of Lambda invocations [`#1952`](https://github.com/dherault/serverless-offline/pull/1952)
+- fix: Respond with null when an invoked function returns nothing [`#1951`](https://github.com/dherault/serverless-offline/pull/1951)
+- fix: Encode the $util functions of mapping templates like API Gateway [`#1950`](https://github.com/dherault/serverless-offline/pull/1950)
+
 #### [v14.9.0](https://github.com/dherault/serverless-offline/compare/v14.8.8...v14.9.0)
+
+> 28 December 2026
 
 - fix: Run scheduled functions with rates like 90 minutes at regular intervals [`#1949`](https://github.com/dherault/serverless-offline/pull/1949)
 - fix: Accept websocket connections without a $connect route [`#1948`](https://github.com/dherault/serverless-offline/pull/1948)
