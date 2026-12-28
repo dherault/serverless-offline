@@ -7,6 +7,7 @@ import { decodeJwt } from "jose"
 import {
   detectEncoding,
   formatToClfTime,
+  lowerCaseKeys,
   nullIfEmpty,
   parseHeaders,
   parseMultiValueHeaders,
@@ -71,9 +72,12 @@ export default class LambdaProxyIntegrationEvent {
     // NOTE FIXME request.raw.req.rawHeaders can only be null for testing (hapi shot inject())
     const headers = parseHeaders(rawHeaders || []) || {}
 
-    if (headers["sls-offline-authorizer-override"]) {
+    // the event keeps the case of the headers, but their names are case-insensitive
+    const authorizerOverride = lowerCaseKeys(headers)["sls-offline-authorizer-override"]
+
+    if (authorizerOverride) {
       try {
-        authAuthorizer = parse(headers["sls-offline-authorizer-override"])
+        authAuthorizer = parse(authorizerOverride)
       } catch {
         log.error(
           "Could not parse header sls-offline-authorizer-override, make sure it is correct JSON",

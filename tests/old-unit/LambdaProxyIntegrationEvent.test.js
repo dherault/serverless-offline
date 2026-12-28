@@ -501,6 +501,21 @@ describe("LambdaProxyIntegrationEvent", () => {
     })
   })
 
+  describe("with a request that includes the sls-offline-authorizer-override header", () => {
+    // e.g. the http client of Go changes the case of the header names
+    ;["sls-offline-authorizer-override", "Sls-Offline-Authorizer-Override"].forEach((name) => {
+      it(`should use the authorizer of the ${name} header`, () => {
+        const requestBuilder = new RequestBuilder("GET", "/fn1")
+        requestBuilder.addHeader(name, '{"allowed":"yes"}')
+
+        const event = new LambdaProxyIntegrationEvent(requestBuilder.toObject(), stage).create()
+
+        assert.deepStrictEqual(event.requestContext.authorizer, { allowed: "yes" })
+        assert.strictEqual(event.headers[name], '{"allowed":"yes"}')
+      })
+    })
+  })
+
   describe("with environment variables", () => {
     const requestBuilder = new RequestBuilder("GET", "/fn1")
     const request = requestBuilder.toObject()
