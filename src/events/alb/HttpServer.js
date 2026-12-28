@@ -5,7 +5,6 @@ import { Server } from "@hapi/hapi"
 
 import {
   createCorsPreResponseHandler,
-  detectEncoding,
   generateAlbHapiPath,
   toSafeString,
 } from "../../utils/index.js"
@@ -105,12 +104,6 @@ export default class HttpServer {
       const requestPath = this.#options.noPrependStageInUrl
         ? request.path
         : request.path.slice(`/${stage}`.length)
-
-      // Payload processing
-      const encoding = detectEncoding(request)
-
-      request.payload = request.payload && request.payload.toString(encoding)
-      request.rawPayload = request.payload
 
       const response = h.response()
 
