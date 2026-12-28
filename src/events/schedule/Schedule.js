@@ -7,6 +7,7 @@ import { Cron } from "croner"
 
 import { log } from "../../utils/log.js"
 import convertExpressionToCron from "./convertExpressionToCron.js"
+import convertRateToInterval from "./convertRateToInterval.js"
 import ScheduleEvent from "./ScheduleEvent.js"
 import ScheduleEventDefinition from "./ScheduleEventDefinition.js"
 
@@ -14,6 +15,9 @@ const { stringify } = JSON
 
 // AWS evaluates schedule expressions in UTC, unless a timezone is configured
 const DEFAULT_TIMEZONE = "Etc/UTC"
+
+// limited by the interval of the job
+const EVERY_SECOND = "* * * * * *"
 
 export default class Schedule {
   #jobs = []
@@ -43,7 +47,8 @@ export default class Schedule {
     }
 
     rates.forEach((entry) => {
-      const cron = convertExpressionToCron(entry)
+      const interval = convertRateToInterval(entry)
+      const cron = interval == null ? convertExpressionToCron(entry) : EVERY_SECOND
 
       // the expression is invalid, the error has been logged already
       if (cron == null) {
@@ -60,6 +65,11 @@ export default class Schedule {
             // AWS allows a start value before a step, e.g. 0/15 or 5/10
             sloppyRanges: true,
             timezone,
+            // AWS starts to count when the rule is created
+            ...(interval != null && {
+              interval,
+              startAt: new Date(Date.now() + interval * 1000),
+            }),
           },
           async () => {
             try {
@@ -88,9 +98,9 @@ export default class Schedule {
       this.#jobs.push(job)
 
       log.notice(
-        `Scheduling [${functionKey}] cron: [${cron}] (${timezone})${
-          input ? ` input: ${stringify(input)}` : ""
-        }`,
+        `Scheduling [${functionKey}] ${
+          interval == null ? `cron: [${cron}] (${timezone})` : `every ${interval / 60} minutes`
+        }${input ? ` input: ${stringify(input)}` : ""}`,
       )
     })
   }
