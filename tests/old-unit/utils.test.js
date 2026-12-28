@@ -1,24 +1,8 @@
 import assert from "node:assert"
 
-import { detectEncoding, nullIfEmpty, toPlainOrEmptyObject } from "../../src/utils/index.js"
+import { detectEncoding, nullIfEmpty } from "../../src/utils/index.js"
 
 describe("utils", () => {
-  describe("#toPlainOrEmptyObject", () => {
-    describe("with a plain object", () => {
-      it("should return the plain object", () => {
-        const plainObject = { name: "Leonardo" }
-        assert.deepStrictEqual(toPlainOrEmptyObject(plainObject), plainObject)
-      })
-    })
-
-    describe("with a non plain object", () => {
-      it("should return an empty object", () => {
-        const nonPlainObject = []
-        assert.deepStrictEqual(toPlainOrEmptyObject(nonPlainObject), {})
-      })
-    })
-  })
-
   describe("#nullIfEmpty", () => {
     describe("with a non empty object", () => {
       it("should return the non empty object", () => {
