@@ -210,3 +210,10 @@ exports.fn11 = (event, context, cb) =>
 exports.base64Body = async function base64Body() {
   return "UEsDBP/+AA=="
 }
+
+exports.authorizer = async function authorizer(event) {
+  return {
+    body: stringify(event.requestContext.authorizer),
+    statusCode: 200,
+  }
+}

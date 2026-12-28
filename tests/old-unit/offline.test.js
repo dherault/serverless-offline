@@ -1,5 +1,6 @@
 import assert from "node:assert"
 import { Buffer } from "node:buffer"
+import { cwd } from "node:process"
 
 import OfflineBuilder from "./support/OfflineBuilder.js"
 import ServerlessBuilder from "./support/ServerlessBuilder.js"
@@ -1359,6 +1360,50 @@ describe("Offline error handling and startup", () => {
 
       assert.strictEqual(res.statusCode, 200)
       assert.strictEqual(res.headers["access-control-allow-origin"], "https://example.com")
+    })
+  })
+  describe("with a customAuthenticationProvider", () => {
+    const createOffline = (provider) =>
+      new OfflineBuilder(new ServerlessBuilder({ serviceDir: cwd() }))
+        .addCustom("offline", {
+          customAuthenticationProvider: `./tests/old-unit/fixtures/authenticationProviders/${provider}`,
+        })
+        .addFunctionConfig("fn1", {
+          events: [
+            { http: { method: "GET", path: "one" } },
+            { httpApi: { method: "GET", path: "/two" } },
+          ],
+          handler: "tests/old-unit/fixtures/handler.authorizer",
+        })
+        .addFunctionConfig("fn2", {
+          events: [{ http: { method: "GET", path: "three" } }],
+          handler: "tests/old-unit/fixtures/handler.authorizer",
+        })
+
+    it("should share a strategy between endpoints", async () => {
+      offline = createOffline("sharedStrategy")
+
+      const server = await offline.toObject()
+
+      const one = await server.inject("/dev/one")
+      const two = await server.inject("/two")
+      const three = await server.inject("/dev/three")
+
+      assert.strictEqual(parse(one.payload).user, "shared")
+      assert.strictEqual(parse(two.payload).lambda.user, "shared")
+      assert.strictEqual(parse(three.payload).user, "shared")
+    })
+
+    it("should support different strategies with the same scheme name", async () => {
+      offline = createOffline("strategyPerFunction")
+
+      const server = await offline.toObject()
+
+      const one = await server.inject("/dev/one")
+      const three = await server.inject("/dev/three")
+
+      assert.strictEqual(parse(one.payload).user, "fn1")
+      assert.strictEqual(parse(three.payload).user, "fn2")
     })
   })
 })
