@@ -129,15 +129,9 @@ describe("generateAlbHapiPath", () => {
     })
   })
 
-  it("should convert a wildcard into a numbered path parameter", () => {
-    const result = generateAlbHapiPath("users/*", {}, serverless)
+  it("should keep the wildcards", () => {
+    const result = generateAlbHapiPath("*/users/v?", {}, serverless)
 
-    assert.strictEqual(result, "/dev/users/{0}")
-  })
-
-  it("should number multiple wildcards in order", () => {
-    const result = generateAlbHapiPath("*/users/*", {}, serverless)
-
-    assert.strictEqual(result, "/dev/{0}/users/{1}")
+    assert.strictEqual(result, "/dev/*/users/v?")
   })
 })

@@ -77,6 +77,99 @@ describe("ALB HttpServer", () => {
     assert.strictEqual(response.status, 502)
   })
 
+  describe("rules", () => {
+    async function startServerWithRules(rules) {
+      httpServer = new HttpServer(
+        { service: { provider: { stage: "dev" } } },
+        { albPort: 0, host: "localhost" },
+        {
+          get: (functionKey) => ({
+            runHandler: async () => ({ body: functionKey, statusCode: 200 }),
+            setEvent() {},
+          }),
+        },
+      )
+
+      await httpServer.createServer()
+
+      rules.forEach(([functionKey, priority, conditions]) => {
+        httpServer.createRoutes(
+          functionKey,
+          new AlbEventDefinition({
+            conditions,
+            listenerArn: "arn:aws:elasticloadbalancing:us-east-1:12345:listener",
+            priority,
+          }),
+        )
+      })
+
+      await httpServer.start()
+
+      return `http://localhost:${httpServer.server.address().port}/dev`
+    }
+
+    it("should match several path segments with a wildcard", async () => {
+      const url = await startServerWithRules([["api", 1, { path: "/api/*" }]])
+
+      const response = await fetch(`${url}/api/users/1`)
+
+      assert.strictEqual(await response.text(), "api")
+    })
+
+    it("should support a question mark in a path", async () => {
+      const url = await startServerWithRules([["api", 1, { path: "/api/v?/*" }]])
+
+      const response1 = await fetch(`${url}/api/v1/foo`)
+      const response2 = await fetch(`${url}/api/v12/foo`)
+
+      assert.strictEqual(await response1.text(), "api")
+      assert.strictEqual(response2.status, 404)
+    })
+
+    it("should prefer the rule with the lowest priority value to a more specific path", async () => {
+      const url = await startServerWithRules([
+        ["specific", 2, { path: "/api/users" }],
+        ["wildcard", 1, { path: "/api/*" }],
+      ])
+
+      const response = await fetch(`${url}/api/users`)
+
+      assert.strictEqual(await response.text(), "wildcard")
+    })
+
+    it("should fall through to a rule with another path", async () => {
+      const url = await startServerWithRules([
+        ["png", 1, { path: "/img/*.png" }],
+        ["post", 2, { method: "POST", path: "/img/*" }],
+        ["default", 3, {}],
+      ])
+
+      const [png, jpg, postJpg] = await Promise.all([
+        fetch(`${url}/img/a/b.png`),
+        fetch(`${url}/img/a/b.jpg`),
+        fetch(`${url}/img/a/b.jpg`, { method: "POST" }),
+      ])
+
+      assert.strictEqual(await png.text(), "png")
+      assert.strictEqual(await jpg.text(), "default")
+      assert.strictEqual(await postJpg.text(), "post")
+    })
+
+    it("should return 404 without a matching rule", async () => {
+      const url = await startServerWithRules([["foo", 1, { method: "GET", path: "/foo" }]])
+
+      const [path, method, head] = await Promise.all([
+        fetch(`${url}/bar`),
+        fetch(`${url}/foo`, { method: "POST" }),
+        fetch(`${url}/foo`, { method: "HEAD" }),
+      ])
+
+      assert.strictEqual(path.status, 404)
+      assert.strictEqual(method.status, 404)
+      assert.strictEqual(head.status, 200)
+    })
+  })
+
   it("should return 502 when the handler rejects with a falsy value", async () => {
     // oxlint-disable-next-line prefer-promise-reject-errors
     const url = await startServer(() => Promise.reject(null))

@@ -3,15 +3,15 @@ const { entries } = Object
 
 // ALB comparison strings support two wildcard characters:
 // '*' matches 0 or more characters and '?' matches exactly 1 character.
-// Comparisons are case insensitive.
+// Comparisons are case insensitive, except the one of the path.
 // https://docs.aws.amazon.com/elasticloadbalancing/latest/APIReference/API_RuleCondition.html
-function patternToRegExp(pattern) {
+function patternToRegExp(pattern, flags = "i") {
   const source = String(pattern)
     .replaceAll(/[$()+.?[\\\]^{|}]/g, String.raw`\$&`)
     .replaceAll("*", ".*")
     .replaceAll(String.raw`\?`, ".")
 
-  return new RegExp(`^${source}$`, "i")
+  return new RegExp(`^${source}$`, flags)
 }
 
 function matchesAnyPattern(value, patterns) {
@@ -64,9 +64,16 @@ function matchesQuery(query, requestQuery) {
   })
 }
 
+export function matchAlbPath(pattern, path) {
+  const regExp = patternToRegExp(pattern, "")
+
+  // hapi strips a trailing slash, '/foo/*' has to match '/foo/' nevertheless
+  return regExp.test(path) || regExp.test(`${path}/`)
+}
+
 // Emulates the way an ALB listener rule matches a request.
-// 'path' and 'method' are not evaluated here, they are handled by the hapi
-// router. 'ip' is not evaluated, every offline request originates from the
+// 'path' and 'method' are not evaluated here, they are handled by the http
+// server. 'ip' is not evaluated, every offline request originates from the
 // local machine.
 export default function matchAlbConditions(conditions, { headers, query }) {
   const { header, host, query: queryConditions } = conditions ?? {}

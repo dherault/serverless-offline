@@ -38,9 +38,5 @@ export function generateAlbHapiPath(path, options, serverless) {
     hapiPath = hapiPath.slice(0, -1)
   }
 
-  for (let i = 0; hapiPath.includes("*"); i += 1) {
-    hapiPath = hapiPath.replace("*", `{${i}}`)
-  }
-
   return hapiPath
 }
