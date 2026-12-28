@@ -11,7 +11,7 @@ import {
 import { log } from "../../utils/log.js"
 import logRoutes from "../../utils/logRoutes.js"
 import LambdaAlbRequestEvent from "./lambda-events/LambdaAlbRequestEvent.js"
-import matchAlbConditions from "./matchAlbConditions.js"
+import matchAlbConditions, { matchAlbPath } from "./matchAlbConditions.js"
 
 const { stringify } = JSON
 const { entries } = Object
@@ -21,10 +21,8 @@ export default class HttpServer {
 
   #options = null
 
-  // maps a hapi method/path pair to the list of alb listener rules registered
-  // for it. several rules can share a method and a path, they are then told
-  // apart by their other conditions, e.g. 'header'
-  #routes = new Map()
+  // the rules of the alb listener
+  #rules = []
 
   #serverless = null
 
@@ -54,6 +52,25 @@ export default class HttpServer {
     this.#server = new Server(serverOptions)
 
     this.#server.ext("onPreResponse", createCorsPreResponseHandler(this.#serverless))
+
+    // an alb listener evaluates its rules for every request, regardless of how
+    // specific their paths are. That's why there is only one hapi route.
+    this.#server.route({
+      handler: this.#createHapiHandler(),
+      method: "*",
+      options: {
+        // maxBytes: Increase request size from 1MB default limit to 10MB.
+        // Cf AWS API GW payload limits.
+        payload: {
+          maxBytes: 1024 * 1024 * 10,
+          parse: false,
+        },
+        response: {
+          emptyStatusCode: 200,
+        },
+      },
+      path: "/{proxy*}",
+    })
   }
 
   async start() {
@@ -88,26 +105,52 @@ export default class HttpServer {
   // an alb listener evaluates its rules in priority order, lowest priority
   // value first, and forwards the request to the first rule matching all of
   // its conditions
-  static #resolveRule(rules, request) {
-    return rules
+  #resolveRule(request) {
+    // hapi serves a HEAD request with a GET route
+    const methods = ["ANY", request.method.toUpperCase()]
+
+    if (request.method === "head") {
+      methods.push("GET")
+    }
+
+    const requestPaths = [request.path]
+
+    // hapi strips a trailing slash, '/foo/*' has to match '/foo/' nevertheless,
+    // but not '/foo'. The root is always '/', also if it is e.g. '/dev' here.
+    const [root] = this.#paths({ path: "/" })
+    const isRoot = root === request.path || root === `${request.path}/`
+
+    if (request.path !== "/" && (isRoot || request.raw.req.url.split("?")[0].endsWith("/"))) {
+      requestPaths.push(`${request.path}/`)
+    }
+
+    return this.#rules
       .toSorted(
         (ruleA, ruleB) =>
           (ruleA.priority ?? Number.MAX_SAFE_INTEGER) - (ruleB.priority ?? Number.MAX_SAFE_INTEGER),
       )
-      .find(({ conditions }) => matchAlbConditions(conditions, request))
+      .find(
+        (rule) =>
+          rule.methods.some((method) => methods.includes(method)) &&
+          rule.paths.some((path) =>
+            requestPaths.some((requestPath) => matchAlbPath(path, requestPath)),
+          ) &&
+          matchAlbConditions(rule.conditions, request),
+      )
   }
 
-  #createHapiHandler(params) {
-    const { method, rules, stage } = params
+  #createHapiHandler() {
+    const stage = this.#options.stage || this.#serverless.service.provider.stage
 
     return async (request, h) => {
+      const method = request.method.toUpperCase()
       const requestPath = this.#options.noPrependStageInUrl
         ? request.path
         : request.path.slice(`/${stage}`.length)
 
       const response = h.response()
 
-      const rule = HttpServer.#resolveRule(rules, request)
+      const rule = this.#resolveRule(request)
 
       if (!rule) {
         // Incoming request message
@@ -262,93 +305,36 @@ export default class HttpServer {
       )
     }
 
-    this.#hapiPaths(conditions).forEach((hapiPath) => {
+    const paths = this.#paths(conditions)
+
+    this.#rules.push({
+      conditions,
+      functionKey,
+      methods,
+      paths,
+      priority: albEvent.priority,
+    })
+
+    paths.forEach((path) => {
       methods.forEach((method) => {
         this.#terminalInfo.push({
           invokePath: `/2015-03-31/functions/${functionKey}/invocations`,
           method,
-          path: hapiPath,
+          path,
           server,
           stage: this.#options.noPrependStageInUrl ? null : stage,
-        })
-
-        const hapiMethod = method === "ANY" ? "*" : method
-        const hapiOptions = {
-          response: {
-            emptyStatusCode: 200,
-          },
-        }
-
-        // skip HEAD routes as hapi will fail with 'Method name not allowed: HEAD ...'
-        // for more details, check https://github.com/dherault/serverless-offline/issues/204
-        if (hapiMethod === "HEAD") {
-          log.notice("HEAD method event detected. Skipping HAPI server route mapping")
-
-          return
-        }
-
-        if (hapiMethod !== "HEAD" && hapiMethod !== "GET") {
-          // maxBytes: Increase request size from 1MB default limit to 10MB.
-          // Cf AWS API GW payload limits.
-          hapiOptions.payload = {
-            maxBytes: 1024 * 1024 * 10,
-            parse: false,
-          }
-        }
-
-        const rule = {
-          conditions,
-          functionKey,
-          priority: albEvent.priority,
-        }
-
-        // hapi does not allow two routes with the same method and path, an alb
-        // listener however can hold several rules for them, disambiguated by
-        // their remaining conditions. those rules share one hapi route, which
-        // dispatches to the matching lambda at request time
-        const registeredRules = this.#routes.get(`${hapiMethod} ${hapiPath}`)
-
-        if (registeredRules) {
-          registeredRules.push(rule)
-
-          log.debug(
-            `alb route ${method} ${hapiPath} already registered, adding a listener rule for '${functionKey}'`,
-          )
-
-          return
-        }
-
-        const rules = [rule]
-
-        this.#routes.set(`${hapiMethod} ${hapiPath}`, rules)
-
-        const hapiHandler = this.#createHapiHandler({
-          method,
-          rules,
-          stage,
-        })
-
-        this.#server.route({
-          handler: hapiHandler,
-          method: hapiMethod,
-          options: hapiOptions,
-          path: hapiPath,
         })
       })
     })
   }
 
-  #hapiPaths(conditions) {
+  #paths(conditions) {
     const paths = conditions.path == null ? [] : [conditions.path].flat()
 
-    if (paths.length === 0) {
-      // no path condition, the rule matches every path
-      const base = generateAlbHapiPath("/", this.#options, this.#serverless)
-
-      return [base === "/" ? "/{proxy*}" : `${base}/{proxy*}`]
-    }
-
-    return paths.map((path) => generateAlbHapiPath(path, this.#options, this.#serverless))
+    // without a path condition the rule matches every path
+    return (paths.length === 0 ? ["/*"] : paths).map((path) =>
+      generateAlbHapiPath(path, this.#options, this.#serverless),
+    )
   }
 
   #replyError(statusCode, response, message, error) {
