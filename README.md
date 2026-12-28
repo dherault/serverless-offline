@@ -639,6 +639,8 @@ module.exports = function (endpoint, functionKey, method, path) {
 }
 ```
 
+The function is called for every endpoint, and the strategy it returns is used for that endpoint only. The `name` and `scheme` don't have to be unique.
+
 A working example of injecting a custom authorization provider can be found in the project's integration tests under the folder [`custom-authentication`](./tests/integration/custom-authentication).
 
 ## Custom headers
