@@ -105,10 +105,12 @@ export default class WebSocketClients {
   async verifyClient(connectionId, request) {
     const routeName = "$connect"
     const route = this.#webSocketRoutes.get(routeName)
+    // the $connect route is optional
+    // https://docs.aws.amazon.com/apigateway/latest/developerguide/apigateway-websocket-api-route-keys-connect-disconnect.html
     if (!route) {
       return {
-        statusCode: 502,
-        verified: false,
+        statusCode: 200,
+        verified: true,
       }
     }
 
