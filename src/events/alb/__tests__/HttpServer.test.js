@@ -137,6 +137,33 @@ describe("ALB HttpServer", () => {
       assert.strictEqual(await response.text(), "wildcard")
     })
 
+    it("should only match a wildcard after a slash if the request has the slash", async () => {
+      const url = await startServerWithRules([
+        ["wildcard", 1, { path: "/foo/*" }],
+        ["exact", 2, { path: "/foo" }],
+      ])
+
+      const [exact, exactWithQuery, slash, slashWithQuery] = await Promise.all([
+        fetch(`${url}/foo`),
+        fetch(`${url}/foo?bar=/`),
+        fetch(`${url}/foo/`),
+        fetch(`${url}/foo/?bar=baz`),
+      ])
+
+      assert.strictEqual(await exact.text(), "exact")
+      assert.strictEqual(await exactWithQuery.text(), "exact")
+      assert.strictEqual(await slash.text(), "wildcard")
+      assert.strictEqual(await slashWithQuery.text(), "wildcard")
+    })
+
+    it("should match the root without a trailing slash", async () => {
+      const url = await startServerWithRules([["default", 1, {}]])
+
+      const response = await fetch(url)
+
+      assert.strictEqual(await response.text(), "default")
+    })
+
     it("should fall through to a rule with another path", async () => {
       const url = await startServerWithRules([
         ["png", 1, { path: "/img/*.png" }],

@@ -114,6 +114,17 @@ export default class HttpServer {
       methods.push("GET")
     }
 
+    const requestPaths = [request.path]
+
+    // hapi strips a trailing slash, '/foo/*' has to match '/foo/' nevertheless,
+    // but not '/foo'. The root is always '/', also if it is e.g. '/dev' here.
+    const [root] = this.#paths({ path: "/" })
+    const isRoot = root === request.path || root === `${request.path}/`
+
+    if (request.path !== "/" && (isRoot || request.raw.req.url.split("?")[0].endsWith("/"))) {
+      requestPaths.push(`${request.path}/`)
+    }
+
     return this.#rules
       .toSorted(
         (ruleA, ruleB) =>
@@ -122,7 +133,9 @@ export default class HttpServer {
       .find(
         (rule) =>
           rule.methods.some((method) => methods.includes(method)) &&
-          rule.paths.some((path) => matchAlbPath(path, request.path)) &&
+          rule.paths.some((path) =>
+            requestPaths.some((requestPath) => matchAlbPath(path, requestPath)),
+          ) &&
           matchAlbConditions(rule.conditions, request),
       )
   }

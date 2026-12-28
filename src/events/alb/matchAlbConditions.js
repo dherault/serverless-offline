@@ -65,10 +65,7 @@ function matchesQuery(query, requestQuery) {
 }
 
 export function matchAlbPath(pattern, path) {
-  const regExp = patternToRegExp(pattern, "")
-
-  // hapi strips a trailing slash, '/foo/*' has to match '/foo/' nevertheless
-  return regExp.test(path) || regExp.test(`${path}/`)
+  return patternToRegExp(pattern, "").test(path)
 }
 
 // Emulates the way an ALB listener rule matches a request.

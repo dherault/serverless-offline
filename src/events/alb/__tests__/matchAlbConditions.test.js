@@ -209,8 +209,8 @@ describe("matchAlbPath", () => {
     { expected: false, path: "/Foo", pattern: "/foo" },
     { expected: true, path: "/foo/bar", pattern: "/foo/*" },
     { expected: true, path: "/foo/bar/baz", pattern: "/foo/*" },
-    // hapi strips the trailing slash of /foo/
-    { expected: true, path: "/foo", pattern: "/foo/*" },
+    { expected: true, path: "/foo/", pattern: "/foo/*" },
+    { expected: false, path: "/foo", pattern: "/foo/*" },
     { expected: true, path: "/img/a/b.png", pattern: "/img/*.png" },
     { expected: false, path: "/img/a/b.jpg", pattern: "/img/*.png" },
     { expected: true, path: "/v1/foo", pattern: "/v?/foo" },
