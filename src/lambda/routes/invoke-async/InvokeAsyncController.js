@@ -1,3 +1,4 @@
+import { parseFunctionName } from "../../../utils/index.js"
 import { log } from "../../../utils/log.js"
 
 export default class InvokeAsyncController {
@@ -7,7 +8,8 @@ export default class InvokeAsyncController {
     this.#lambda = lambda
   }
 
-  async invokeAsync(functionName, event) {
+  async invokeAsync(functionNameOrArn, event) {
+    const functionName = parseFunctionName(functionNameOrArn)
     const lambdaFunction = this.#lambda.getByFunctionName(functionName)
 
     lambdaFunction.setEvent(event)

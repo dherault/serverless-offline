@@ -5,6 +5,24 @@ import { setImmediate } from "node:timers/promises"
 import InvokeAsyncController from "../../../routes/invoke-async/InvokeAsyncController.js"
 
 describe("InvokeAsyncController", () => {
+  it("should invoke a function given by its ARN", async () => {
+    const invokedFunctionNames = []
+    const invokeAsyncController = new InvokeAsyncController({
+      getByFunctionName(functionName) {
+        invokedFunctionNames.push(functionName)
+        return { async runHandler() {}, setEvent() {} }
+      },
+    })
+
+    const result = await invokeAsyncController.invokeAsync(
+      "arn:aws:lambda:us-east-1:123456789012:function:foo",
+      {},
+    )
+
+    assert.deepStrictEqual(result, { StatusCode: 202 })
+    assert.deepStrictEqual(invokedFunctionNames, ["foo"])
+  })
+
   ;[
     { description: "an Error", reason: new Error("boom") },
     { description: "a string", reason: "string error" },

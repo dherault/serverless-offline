@@ -12,6 +12,7 @@ export { default as getHttpApiHapiCorsConfig } from "./getHttpApiHapiCorsConfig.
 export { default as getRawQueryParams } from "./getRawQueryParams.js"
 export { default as jsonPath } from "./jsonPath.js"
 export { default as lowerCaseKeys } from "./lowerCaseKeys.js"
+export { default as parseFunctionName } from "./parseFunctionName.js"
 export { default as parseHeaders } from "./parseHeaders.js"
 export { default as parseMultiValueHeaders } from "./parseMultiValueHeaders.js"
 export { default as parseMultiValueQueryStringParameters } from "./parseMultiValueQueryStringParameters.js"
