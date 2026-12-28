@@ -107,7 +107,6 @@ describe("WebSocketClients", () => {
     assert.match(webSocketClient.sent[0], /Internal server error/)
   })
 
-  // e.g. an invalid frame. An 'error' event without a listener is thrown.
   it("should accept a connection without a $connect route", async () => {
     const webSocketClients = createWebSocketClients(() => {
       throw new Error("should not be called")
@@ -118,6 +117,7 @@ describe("WebSocketClients", () => {
     assert.deepStrictEqual(result, { statusCode: 200, verified: true })
   })
 
+  // e.g. an invalid frame. An 'error' event without a listener is thrown.
   it("should handle errors of the connection", () => {
     const webSocketClients = createWebSocketClients(async () => undefined)
 
