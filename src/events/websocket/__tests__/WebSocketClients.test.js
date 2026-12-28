@@ -108,6 +108,16 @@ describe("WebSocketClients", () => {
   })
 
   // e.g. an invalid frame. An 'error' event without a listener is thrown.
+  it("should accept a connection without a $connect route", async () => {
+    const webSocketClients = createWebSocketClients(() => {
+      throw new Error("should not be called")
+    })
+
+    const result = await webSocketClients.verifyClient("connection-id", {})
+
+    assert.deepStrictEqual(result, { statusCode: 200, verified: true })
+  })
+
   it("should handle errors of the connection", () => {
     const webSocketClients = createWebSocketClients(async () => undefined)
 
