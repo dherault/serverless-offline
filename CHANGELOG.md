@@ -2,7 +2,36 @@
 
 All notable changes to this project will be documented in this file. Dates are displayed in UTC.
 
+#### [v14.9.0](https://github.com/dherault/serverless-offline/compare/v14.8.8...v14.9.0)
+
+- fix: Run scheduled functions with rates like 90 minutes at regular intervals [`#1949`](https://github.com/dherault/serverless-offline/pull/1949)
+- fix: Accept websocket connections without a $connect route [`#1948`](https://github.com/dherault/serverless-offline/pull/1948)
+- fix: Match the paths of alb rules like a load balancer does [`#1947`](https://github.com/dherault/serverless-offline/pull/1947)
+- fix: Base64 encode binary request bodies of alb events [`#1946`](https://github.com/dherault/serverless-offline/pull/1946)
+- fix: Read the authorizer override header in any case for REST API events [`#1945`](https://github.com/dherault/serverless-offline/pull/1945)
+- refactor: Remove unused code [`#1943`](https://github.com/dherault/serverless-offline/pull/1943)
+- fix: Use the local Docker image when the pull fails [`#1944`](https://github.com/dherault/serverless-offline/pull/1944)
+- fix: Let handlers in worker threads use the temporary folder on Windows [`#1942`](https://github.com/dherault/serverless-offline/pull/1942)
+- fix: Load handlers on Windows without a package.json in a parent folder [`#1941`](https://github.com/dherault/serverless-offline/pull/1941)
+- fix: Support a customAuthenticationProvider with more than one endpoint [`#1940`](https://github.com/dherault/serverless-offline/pull/1940)
+- fix: Support a customAuthenticationProvider with more than one endpoint [`#1795`](https://github.com/dherault/serverless-offline/issues/1795)
+- fix: Don't let TEMP of the host override TMP of the function [`03087d5`](https://github.com/dherault/serverless-offline/commit/03087d5cdc270e21246b62af0f8a958fb5a1dd01)
+- fix: Don't match an alb path with a wildcard after a missing slash [`8502b5e`](https://github.com/dherault/serverless-offline/commit/8502b5e221cd546e722efa5ef15f64deaf624629)
+- fix: Use the custom authentication strategy returned for each endpoint [`25a5050`](https://github.com/dherault/serverless-offline/commit/25a50509bd5ae2d88cc040db68b09d329c30570e)
+- test: Move the comment about connection errors back to its test [`2ef2826`](https://github.com/dherault/serverless-offline/commit/2ef2826a763f6eeaef598c7c4b1ae71873fcf11a)
+
+#### [v14.8.8](https://github.com/dherault/serverless-offline/compare/v14.8.7...v14.8.8)
+
+> 27 December 2026
+
+- fix: Limit concurrent file writes when extracting Lambda artifacts [`#1939`](https://github.com/dherault/serverless-offline/pull/1939)
+- fix: Read contentHandling from the response settings of http events [`#1938`](https://github.com/dherault/serverless-offline/pull/1938)
+- fix: Accept API keys which are grouped by usage plan [`#1937`](https://github.com/dherault/serverless-offline/pull/1937)
+- fix: Limit concurrent file writes when extracting Lambda artifacts [`#1686`](https://github.com/dherault/serverless-offline/issues/1686)
+
 #### [v14.8.7](https://github.com/dherault/serverless-offline/compare/v14.8.6...v14.8.7)
+
+> 26 December 2026
 
 - fix: Move tree-kill to devDependencies [`#1935`](https://github.com/dherault/serverless-offline/pull/1935)
 - docs: Fix README statements that contradict the code [`#1936`](https://github.com/dherault/serverless-offline/pull/1936)
