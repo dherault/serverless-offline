@@ -86,6 +86,34 @@ describe("Schedule", () => {
     assert.ok(nextRun.getUTCDate() > daysInMonth - 7)
   })
 
+  //
+  ;[
+    { expression: "rate(45 minutes)", minutes: 45 },
+    { expression: "rate(90 minutes)", minutes: 90 },
+    { expression: "rate(5 hours)", minutes: 5 * 60 },
+    { expression: "rate(36 hours)", minutes: 36 * 60 },
+    { expression: "rate(7 days)", minutes: 7 * 24 * 60 },
+  ].forEach(({ expression, minutes }) => {
+    it(`should schedule ${expression} at regular intervals`, () => {
+      schedule = new Schedule(lambda, "us-east-1")
+
+      const start = Date.now()
+
+      schedule.create([{ functionKey: "foo", schedule: expression }])
+
+      const jobs = getScheduledJobs()
+
+      assert.strictEqual(jobs.length, 1)
+
+      jobs[0].nextRuns(30).forEach((date, index) => {
+        const expected = start + (index + 1) * minutes * 60 * 1000
+
+        // croner rounds to seconds
+        assert.ok(Math.abs(date.getTime() - expected) <= 2000, `run ${index + 1}: ${date}`)
+      })
+    })
+  })
+
   it("should not schedule a disabled event", () => {
     schedule = new Schedule(lambda, "us-east-1")
 
