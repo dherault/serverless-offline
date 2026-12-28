@@ -128,7 +128,7 @@ function _hasFolderPackageJsonTypeModule(folder) {
   // Check if package.json exists, return true if type === "module" in package json.
   // If there is no package.json, and there is a node_modules, return false.
   // Check parent folder otherwise, if there is one.
-  if (folder.endsWith("/node_modules")) {
+  if (path.basename(folder) === "node_modules") {
     return false
   }
 
@@ -151,12 +151,13 @@ function _hasFolderPackageJsonTypeModule(folder) {
     }
   }
 
-  if (folder === "/") {
-    // We have reached root without finding either a package.json or a node_modules.
+  const parent = path.dirname(folder)
+  if (parent === folder) {
+    // We have reached root ("/", or e.g. "C:\\") without finding either a package.json or a node_modules.
     return false
   }
 
-  return _hasFolderPackageJsonTypeModule(path.resolve(folder, ".."))
+  return _hasFolderPackageJsonTypeModule(parent)
 }
 
 function _hasPackageJsonTypeModule(file) {
