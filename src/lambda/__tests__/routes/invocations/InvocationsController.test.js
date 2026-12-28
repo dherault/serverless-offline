@@ -71,6 +71,18 @@ describe("InvocationController", () => {
     })
   })
 
+  describe("when the handler returns nothing", () => {
+    ;[undefined, null].forEach((value) => {
+      it(`should return null as JSON for ${value}`, async () => {
+        const invocationController = new InvocationsController(fakeLambda(async () => value))
+
+        const result = await invocationController.invoke(functionName, "RequestResponse")
+
+        assert.deepStrictEqual(result, { Payload: "null", StatusCode: 200 })
+      })
+    })
+  })
+
   describe("when the handler fails", () => {
     it("should return the error type, message and trace of an Error", async () => {
       class CustomError extends Error {

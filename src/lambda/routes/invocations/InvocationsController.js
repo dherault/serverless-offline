@@ -91,6 +91,12 @@ export default class InvocationsController {
         result = stringify(result)
       }
 
+      // The Lambda runtime responds with null when the handler returns nothing,
+      // while Hapi would send an empty body, which isn't valid JSON
+      if (result === undefined || result === null) {
+        result = "null"
+      }
+
       // result is actually the Payload.
       // So return in a standard structure so Hapi can
       // respond with the correct status codes
