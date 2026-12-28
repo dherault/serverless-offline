@@ -1,9 +1,14 @@
 import assert from "node:assert"
 import { execFile } from "node:child_process"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join as pathJoin } from "node:path"
 import { execPath } from "node:process"
 import { promisify } from "node:util"
 
 import { join } from "desm"
+
+import { load } from "../aws-lambda-ric/UserFunction.js"
 
 const execFileAsync = promisify(execFile)
 
@@ -34,5 +39,22 @@ describe("UserFunction", () => {
 
     assert.deepStrictEqual(JSON.parse(stdout), { loaded: true })
     assert.match(stderr, /tsx's ES module loader is unavailable/)
+  })
+  // NOTE: the root is "/", or e.g. "C:\\" on Windows
+  it("should load a handler without a package.json in any of its parent folders", async () => {
+    const root = await mkdtemp(pathJoin(tmpdir(), "serverless-offline-"))
+
+    try {
+      await writeFile(
+        pathJoin(root, "handler.js"),
+        "exports.handler = async () => ({ loaded: true })",
+      )
+
+      const handler = await load(root, "handler.handler")
+
+      assert.deepStrictEqual(await handler(), { loaded: true })
+    } finally {
+      await rm(root, { force: true, recursive: true })
+    }
   })
 })
