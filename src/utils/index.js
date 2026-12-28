@@ -20,7 +20,6 @@ export { default as parseQueryStringParametersForPayloadV2 } from "./parseQueryS
 export { default as splitHandlerPathAndName } from "./splitHandlerPathAndName.js"
 export { default as toSafeString } from "./toSafeString.js"
 export { generateAlbHapiPath } from "./generateHapiPath.js"
-// export { default as baseImage } from './baseImage.js'
 
 const { isArray } = Array
 const { keys } = Object
@@ -46,8 +45,4 @@ export function nullIfEmpty(obj) {
 
 export function isPlainObject(obj) {
   return typeof obj === "object" && !isArray(obj) && obj != null
-}
-
-export function toPlainOrEmptyObject(obj) {
-  return typeof obj === "object" && !isArray(obj) ? obj : {}
 }

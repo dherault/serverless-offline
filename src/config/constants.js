@@ -19,5 +19,3 @@ export const SERVER_SHUTDOWN_TIMEOUT = 5000
 export const DEFAULT_WEBSOCKETS_API_ROUTE_SELECTION_EXPRESSION = "$request.body.action"
 
 export const DEFAULT_WEBSOCKETS_ROUTE = "$default"
-
-export const DEFAULT_DOCKER_CONTAINER_PORT = 9001
