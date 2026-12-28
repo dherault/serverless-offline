@@ -1,4 +1,4 @@
-import { toSafeString } from "../../../utils/index.js"
+import { parseFunctionName, toSafeString } from "../../../utils/index.js"
 import { log } from "../../../utils/log.js"
 
 const { stringify } = JSON
@@ -29,17 +29,21 @@ export default class InvocationsController {
     this.#lambda = lambda
   }
 
-  async invoke(functionName, invocationType, event, clientContext) {
+  async invoke(functionNameOrArn, invocationType, event, clientContext) {
+    const functionName = parseFunctionName(functionNameOrArn)
+
     // Reject gracefully if functionName does not exist
     const functionNames = this.#lambda.listFunctionNames()
     if (functionNames.length === 0 || !functionNames.includes(functionName)) {
-      log.error(`Attempt to invoke function '${functionName}' failed. Function does not exist.`)
+      log.error(
+        `Attempt to invoke function '${functionNameOrArn}' failed. Function does not exist.`,
+      )
       // Conforms to the actual response from AWS Lambda when invoking a non-existent
       // function. Details on the error are provided in the Payload.Message key
       return {
         FunctionError: "ResourceNotFoundException",
         Payload: {
-          Message: `Function not found: ${functionName}`,
+          Message: `Function not found: ${functionNameOrArn}`,
           Type: "User",
         },
         StatusCode: 404,

@@ -144,6 +144,38 @@ describe("InvocationController", () => {
     })
   })
 
+  describe("when the function is given by its ARN", () => {
+    const arn = "arn:aws:lambda:us-east-1:123456789012:function"
+
+    ;["foo:v1", "123456789012:function:foo", `${arn}:foo`, `${arn}:foo:v1`].forEach((name) => {
+      it(`should invoke the function for ${name}`, async () => {
+        const invokedFunctionNames = []
+        const lambda = fakeLambda(async () => "bar")
+        const invocationController = new InvocationsController({
+          ...lambda,
+          getByFunctionName(value) {
+            invokedFunctionNames.push(value)
+            return lambda.getByFunctionName(value)
+          },
+        })
+
+        const result = await invocationController.invoke(name, "RequestResponse")
+
+        assert.deepStrictEqual(result, { Payload: '"bar"', StatusCode: 200 })
+        assert.deepStrictEqual(invokedFunctionNames, ["foo"])
+      })
+    })
+
+    it("should name the given ARN when the function does not exist", async () => {
+      const invocationController = new InvocationsController(fakeLambda(async () => "bar"))
+
+      const result = await invocationController.invoke(`${arn}:baz`, "RequestResponse")
+
+      assert.strictEqual(result.StatusCode, 404)
+      assert.strictEqual(result.Payload.Message, `Function not found: ${arn}:baz`)
+    })
+  })
+
   describe('when event type is "Event"', () => {
     ;[
       { description: "an Error", reason: new Error("boom") },
