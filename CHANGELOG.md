@@ -2,7 +2,14 @@
 
 All notable changes to this project will be documented in this file. Dates are displayed in UTC.
 
+#### [v14.9.2](https://github.com/dherault/serverless-offline/compare/v14.9.1...v14.9.2)
+
+- fix: Combine repeated headers in HTTP API events [`#1953`](https://github.com/dherault/serverless-offline/pull/1953)
+- fix: Decode the first token of repeated Authorization headers [`415c6d7`](https://github.com/dherault/serverless-offline/commit/415c6d705e1dac626eb2581b2fb69df622e8686a)
+
 #### [v14.9.1](https://github.com/dherault/serverless-offline/compare/v14.9.0...v14.9.1)
+
+> 28 December 2026
 
 - fix: Accept ARNs and aliases as the function name of Lambda invocations [`#1952`](https://github.com/dherault/serverless-offline/pull/1952)
 - fix: Respond with null when an invoked function returns nothing [`#1951`](https://github.com/dherault/serverless-offline/pull/1951)
