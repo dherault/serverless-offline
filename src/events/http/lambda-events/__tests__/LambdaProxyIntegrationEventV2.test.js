@@ -168,6 +168,17 @@ describe("LambdaProxyIntegrationEventV2", () => {
       assert.strictEqual(event.headers["x-custom-header"], "value")
     })
 
+    it("should join repeated headers with a comma", () => {
+      const event = create(
+        new RequestBuilderV2("GET", "/fn1")
+          .addHeader("X-Custom", "one")
+          .addHeader("x-custom", "two")
+          .toObject(),
+      )
+
+      assert.strictEqual(event.headers["x-custom"], "one,two")
+    })
+
     it("should return an empty object when there are no raw headers", () => {
       const event = create(new RequestBuilderV2("GET", "/fn1").toObject())
 

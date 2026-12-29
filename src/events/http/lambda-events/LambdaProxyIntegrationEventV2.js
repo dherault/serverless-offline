@@ -6,9 +6,8 @@ import { decodeJwt } from "jose"
 import {
   detectEncoding,
   formatToClfTime,
-  lowerCaseKeys,
   nullIfEmpty,
-  parseHeaders,
+  parseHeadersForPayloadV2,
   parseQueryStringParametersForPayloadV2,
 } from "../../../utils/index.js"
 import { log } from "../../../utils/log.js"
@@ -61,9 +60,7 @@ export default class LambdaProxyIntegrationEventV2 {
     const { rawHeaders } = this.#request.raw.req
 
     // NOTE FIXME request.raw.req.rawHeaders can only be null for testing (hapi shot inject())
-    // NOTE: parseHeaders returns null for an empty list, so the fallback has to
-    // happen before lowerCaseKeys, which cannot handle null
-    const headers = lowerCaseKeys(parseHeaders(rawHeaders || []) || {})
+    const headers = parseHeadersForPayloadV2(rawHeaders || []) || {}
 
     if (headers["sls-offline-authorizer-override"]) {
       try {
