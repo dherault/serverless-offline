@@ -168,6 +168,17 @@ describe("LambdaProxyIntegrationEventV2", () => {
       assert.strictEqual(event.headers["x-custom-header"], "value")
     })
 
+    it("should join repeated headers with a comma", () => {
+      const event = create(
+        new RequestBuilderV2("GET", "/fn1")
+          .addHeader("X-Custom", "one")
+          .addHeader("x-custom", "two")
+          .toObject(),
+      )
+
+      assert.strictEqual(event.headers["x-custom"], "one,two")
+    })
+
     it("should return an empty object when there are no raw headers", () => {
       const event = create(new RequestBuilderV2("GET", "/fn1").toObject())
 
@@ -294,6 +305,34 @@ describe("LambdaProxyIntegrationEventV2", () => {
 
         assert.strictEqual(event.requestContext.authorizer.jwt.claims, undefined)
         assert.strictEqual(event.requestContext.authorizer.jwt.scopes, undefined)
+      })
+    })
+
+    describe("with repeated Authorization headers", () => {
+      const first = encodeJwt({ sub: "user-1" })
+      const second = encodeJwt({ sub: "user-2" })
+
+      it("should decode the claims of the first Bearer token", () => {
+        const request = new RequestBuilderV2("GET", "/fn1")
+          .addHeader("Authorization", `Bearer ${first}`)
+          .addHeader("Authorization", `Bearer ${second}`)
+          .toObject()
+
+        const event = create(request)
+
+        assert.strictEqual(event.requestContext.authorizer.jwt.claims.sub, "user-1")
+        assert.strictEqual(event.headers.authorization, `Bearer ${first},Bearer ${second}`)
+      })
+
+      it("should decode the claims of the first token without the Bearer prefix", () => {
+        const request = new RequestBuilderV2("GET", "/fn1")
+          .addHeader("Authorization", first)
+          .addHeader("Authorization", second)
+          .toObject()
+
+        const event = create(request)
+
+        assert.strictEqual(event.requestContext.authorizer.jwt.claims?.sub, "user-1")
       })
     })
 

@@ -6,9 +6,8 @@ import { decodeJwt } from "jose"
 import {
   detectEncoding,
   formatToClfTime,
-  lowerCaseKeys,
   nullIfEmpty,
-  parseHeaders,
+  parseHeadersForPayloadV2,
   parseQueryStringParametersForPayloadV2,
 } from "../../../utils/index.js"
 import { log } from "../../../utils/log.js"
@@ -61,9 +60,7 @@ export default class LambdaProxyIntegrationEventV2 {
     const { rawHeaders } = this.#request.raw.req
 
     // NOTE FIXME request.raw.req.rawHeaders can only be null for testing (hapi shot inject())
-    // NOTE: parseHeaders returns null for an empty list, so the fallback has to
-    // happen before lowerCaseKeys, which cannot handle null
-    const headers = lowerCaseKeys(parseHeaders(rawHeaders || []) || {})
+    const headers = parseHeadersForPayloadV2(rawHeaders || []) || {}
 
     if (headers["sls-offline-authorizer-override"]) {
       try {
@@ -105,7 +102,9 @@ export default class LambdaProxyIntegrationEventV2 {
     // clone own props
     const pathParams = { ...this.#request.params }
 
-    let token = headers.Authorization || headers.authorization
+    // the joined header is not a valid token when the request repeats it, whereas node
+    // keeps the first one, which is also the one the JWT authorizer checks
+    let { authorization: token } = this.#request.headers
 
     if (token && token.split(" ")[0] === "Bearer") {
       ;[, token] = token.split(" ")
