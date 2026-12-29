@@ -308,6 +308,34 @@ describe("LambdaProxyIntegrationEventV2", () => {
       })
     })
 
+    describe("with repeated Authorization headers", () => {
+      const first = encodeJwt({ sub: "user-1" })
+      const second = encodeJwt({ sub: "user-2" })
+
+      it("should decode the claims of the first Bearer token", () => {
+        const request = new RequestBuilderV2("GET", "/fn1")
+          .addHeader("Authorization", `Bearer ${first}`)
+          .addHeader("Authorization", `Bearer ${second}`)
+          .toObject()
+
+        const event = create(request)
+
+        assert.strictEqual(event.requestContext.authorizer.jwt.claims.sub, "user-1")
+        assert.strictEqual(event.headers.authorization, `Bearer ${first},Bearer ${second}`)
+      })
+
+      it("should decode the claims of the first token without the Bearer prefix", () => {
+        const request = new RequestBuilderV2("GET", "/fn1")
+          .addHeader("Authorization", first)
+          .addHeader("Authorization", second)
+          .toObject()
+
+        const event = create(request)
+
+        assert.strictEqual(event.requestContext.authorizer.jwt.claims?.sub, "user-1")
+      })
+    })
+
     describe("with an override", () => {
       it("should use the sls-offline-authorizer-override header", () => {
         const request = new RequestBuilderV2("GET", "/fn1")

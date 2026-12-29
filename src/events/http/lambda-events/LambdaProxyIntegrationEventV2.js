@@ -102,7 +102,9 @@ export default class LambdaProxyIntegrationEventV2 {
     // clone own props
     const pathParams = { ...this.#request.params }
 
-    let token = headers.Authorization || headers.authorization
+    // the joined header is not a valid token when the request repeats it, whereas node
+    // keeps the first one, which is also the one the JWT authorizer checks
+    let { authorization: token } = this.#request.headers
 
     if (token && token.split(" ")[0] === "Bearer") {
       ;[, token] = token.split(" ")

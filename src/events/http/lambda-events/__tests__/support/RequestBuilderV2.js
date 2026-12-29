@@ -47,7 +47,13 @@ export default class RequestBuilderV2 {
   }
 
   addHeader(key, value) {
-    this.#request.headers[key.toLowerCase()] = value
+    const name = key.toLowerCase()
+
+    // node keeps only the first authorization header
+    if (name !== "authorization" || this.#request.headers[name] === undefined) {
+      this.#request.headers[name] = value
+    }
+
     this.#request.raw.req.rawHeaders.push(key, value)
 
     return this
