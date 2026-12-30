@@ -38,3 +38,9 @@ def nan_handler(event, context):
 
 def exit_handler(event, context):
     sys.exit(1)
+
+
+def exit_on_demand_handler(event, context):
+    if event.get("exit"):
+        sys.exit(1)
+    return event
