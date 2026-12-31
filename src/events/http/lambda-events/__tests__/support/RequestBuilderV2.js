@@ -69,12 +69,6 @@ export default class RequestBuilderV2 {
     return this
   }
 
-  addCookies(state) {
-    this.#request.state = state
-
-    return this
-  }
-
   addParam(key, value) {
     this.#request.params[key] = value
 
