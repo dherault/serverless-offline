@@ -82,6 +82,16 @@ def dump_error(e, **kwargs):
         }
     })
 
+def write_response(data):
+    # the handler or its module might have printed text without a trailing
+    # newline, the response has to be on its own line. PythonRunner.js does not
+    # log the empty line this leaves otherwise.
+    sys.stdout.write('\n')
+    sys.stdout.write(data)
+    sys.stdout.write('\n')
+    # stdout might have been replaced with a buffered stream
+    sys.stdout.flush()
+
 parser = argparse.ArgumentParser(
     prog='invoke',
     description='Runs a Lambda entry point (handler) with an optional event',
@@ -108,10 +118,7 @@ if __name__ == '__main__':
 
         traceback.print_exc()
 
-        # the module might have printed text without a trailing newline
-        sys.stdout.write('\n')
-        sys.stdout.write(dump_error(e, isInitError=True))
-        sys.stdout.write('\n')
+        write_response(dump_error(e, isInitError=True))
 
         # NOTE: sys.exit() would wait for threads started by the module
         os._exit(1)
@@ -154,5 +161,4 @@ if __name__ == '__main__':
 
             data = dump_error(e)
 
-        sys.stdout.write(data)
-        sys.stdout.write('\n')
+        write_response(data)

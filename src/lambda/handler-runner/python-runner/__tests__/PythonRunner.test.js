@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { env } from "node:process"
 
+import { setLogUtils } from "../../../../utils/log.js"
 import PythonRunner from "../PythonRunner.js"
 
 const fixturesPath = "src/lambda/handler-runner/python-runner/__tests__/fixtures"
@@ -167,5 +168,101 @@ describe("PythonRunner", function desc() {
     } finally {
       await rm(dir, { force: true, recursive: true })
     }
+  })
+
+  // the invocations below used to never settle
+  describe("when the handler prints without a trailing newline", function printDesc() {
+    this.timeout(30_000)
+
+    it("should return the result", async () => {
+      pythonRunner = createPythonRunner("print_handler")
+
+      assert.strictEqual(await pythonRunner.run({ text: "x" }, {}), 1)
+      assert.strictEqual(await pythonRunner.run({ text: "x" }, {}), 1)
+    })
+
+    it("should reject with the exception", async () => {
+      pythonRunner = createPythonRunner("print_and_raise_handler")
+
+      await assert.rejects(pythonRunner.run({ text: "x" }, {}), {
+        message: "boom",
+        name: "ValueError",
+      })
+    })
+  })
+
+  describe("when the module replaces stdout", function stdoutDesc() {
+    this.timeout(30_000)
+
+    const modulePath = `${fixturesPath}/replaced_stdout`
+
+    it("should return the result", async () => {
+      pythonRunner = createPythonRunner("echo_handler", modulePath)
+
+      assert.deepStrictEqual(await pythonRunner.run({ n: 1 }, {}), { n: 1 })
+      assert.deepStrictEqual(await pythonRunner.run({ n: 2 }, {}), { n: 2 })
+    })
+
+    it("should reject with the exception", async () => {
+      pythonRunner = createPythonRunner("raise_handler", modulePath)
+
+      await assert.rejects(pythonRunner.run({}, {}), {
+        message: "boom",
+        name: "ValueError",
+      })
+    })
+  })
+
+  it("should reject with the import exception when the module replaced stdout", async () => {
+    pythonRunner = createPythonRunner("handler", `${fixturesPath}/replaced_stdout_raise_on_import`)
+
+    await assert.rejects(pythonRunner.run({}, {}), {
+      message: "boom on import",
+      name: "ValueError",
+    })
+  })
+
+  describe("logged output", function logDesc() {
+    this.timeout(30_000)
+
+    let notices
+
+    beforeEach(() => {
+      notices = []
+
+      setLogUtils({
+        log: {
+          debug() {},
+          notice(message) {
+            notices.push(message)
+          },
+        },
+      })
+    })
+
+    afterEach(() => {
+      setLogUtils({})
+    })
+
+    // invoke.py starts a new line before the response, which must not be logged
+    const tests = [
+      { expected: [], text: "" },
+      { expected: ["x"], text: "x" },
+      { expected: ["x"], text: "x\n" },
+      { expected: ["", "x", ""], text: "\nx\n\n" },
+      { expected: ["", ""], text: "\n\n" },
+    ]
+
+    tests.forEach(({ expected, text }) => {
+      it(`should only log what the handler printed: ${JSON.stringify(text)}`, async () => {
+        pythonRunner = createPythonRunner("print_handler")
+
+        await pythonRunner.run({ text }, {})
+        assert.deepStrictEqual(notices, expected)
+
+        await pythonRunner.run({ text }, {})
+        assert.deepStrictEqual(notices, [...expected, ...expected])
+      })
+    })
   })
 })
