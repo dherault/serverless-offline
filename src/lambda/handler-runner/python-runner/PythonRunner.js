@@ -23,6 +23,8 @@ export default class PythonRunner {
 
   #runtime = null
 
+  #spawnArgs = null
+
   constructor(funOptions, env) {
     const { handler, runtime } = funOptions
     const [handlerPath, handlerName] = splitHandlerPathAndName(handler)
@@ -40,16 +42,23 @@ export default class PythonRunner {
       ].join("")
     }
 
+    this.#spawnArgs = [
+      "-u",
+      join(import.meta.url, "invoke.py"),
+      relative(cwd(), handlerPath),
+      handlerName,
+    ]
+
+    this.#spawnProcess()
+  }
+
+  #spawnProcess() {
     const [pythonExecutable] = this.#runtime.split(".")
 
-    this.#handlerProcess = spawn(
-      pythonExecutable,
-      ["-u", join(import.meta.url, "invoke.py"), relative(cwd(), handlerPath), handlerName],
-      {
-        env: { ...process.env, ...this.#env },
-        shell: true,
-      },
-    )
+    this.#handlerProcess = spawn(pythonExecutable, this.#spawnArgs, {
+      env: { ...process.env, ...this.#env },
+      shell: true,
+    })
 
     this.#handlerProcess.stdout.readline = createInterface({
       input: this.#handlerProcess.stdout,
@@ -64,7 +73,7 @@ export default class PythonRunner {
 
   // () => void
   cleanup() {
-    this.#handlerProcess.kill()
+    this.#handlerProcess?.kill()
   }
 
   // (string) => { error?: object, payload?: any }
@@ -105,14 +114,17 @@ export default class PythonRunner {
   // invoke.py, based on:
   // https://github.com/serverless/serverless/blob/v1.50.0/lib/plugins/aws/invokeLocal/invoke.py
   async run(event, context) {
-    const handlerProcess = this.#handlerProcess
-
-    // e.g. the handler module could not be imported
-    if (handlerProcess.exitCode != null || handlerProcess.signalCode != null) {
-      throw new Error(
-        `Python process exited (code=${handlerProcess.exitCode}, signal=${handlerProcess.signalCode})`,
-      )
+    // the previous invocation could not load the handler or ended the process,
+    // e.g. sys.exit() in the handler
+    if (
+      this.#handlerProcess == null ||
+      this.#handlerProcess.exitCode != null ||
+      this.#handlerProcess.signalCode != null
+    ) {
+      this.#spawnProcess()
     }
+
+    const handlerProcess = this.#handlerProcess
 
     return new Promise((res, rej) => {
       const input = stringify({
@@ -147,6 +159,12 @@ export default class PythonRunner {
           const { error, payload } = this.#parsePayload(line.toString())
 
           if (error !== undefined) {
+            // the handler could not be loaded, try again in a new process
+            if (error.isInitError) {
+              this.cleanup()
+              this.#handlerProcess = null
+            }
+
             const err = new Error(error.errorMessage)
             err.name = error.errorType
             err.stack = `${err.name}: ${err.message}\n${error.stackTrace.join("")}`
