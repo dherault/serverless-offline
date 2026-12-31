@@ -12,9 +12,8 @@ import {
 } from "../../../utils/index.js"
 import { log } from "../../../utils/log.js"
 
-const { isArray } = Array
 const { parse } = JSON
-const { assign, entries } = Object
+const { assign } = Object
 
 // https://www.serverless.com/framework/docs/providers/aws/events/http-api/
 // https://docs.aws.amazon.com/apigateway/latest/developerguide/http-api-develop-integrations-lambda.html
@@ -139,18 +138,14 @@ export default class LambdaProxyIntegrationEventV2 {
     const requestTime = formatToClfTime(received)
     const requestTimeEpoch = received
 
-    const cookies = this.#request.state
-      ? entries(this.#request.state).flatMap(([key, value]) => {
-          if (isArray(value)) {
-            return value.map((v) => `${key}=${v}`)
-          }
-          return `${key}=${value}`
-        })
-      : undefined
+    const cookies = _headers.cookie
+      ?.split(";")
+      .map((cookie) => cookie.trim())
+      .filter(Boolean)
 
     return {
       body,
-      cookies,
+      cookies: cookies?.length ? cookies : undefined,
       headers,
       isBase64Encoded,
       pathParameters: nullIfEmpty(pathParams),

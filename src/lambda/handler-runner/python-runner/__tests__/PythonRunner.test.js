@@ -1,4 +1,6 @@
 import assert from "node:assert"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
+import { join } from "node:path"
 import { env } from "node:process"
 
 import { setLogUtils } from "../../../../utils/log.js"
@@ -112,10 +114,60 @@ describe("PythonRunner", function desc() {
     await assert.rejects(pythonRunner.run({}, {}), /exited unexpectedly/)
   })
 
-  it("should reject when the handler can't be imported", async () => {
+  it("should keep working after the handler exited the process", async () => {
+    pythonRunner = createPythonRunner("exit_on_demand_handler")
+
+    await assert.rejects(pythonRunner.run({ exit: true }, {}), /exited unexpectedly/)
+    assert.deepStrictEqual(await pythonRunner.run({ n: 1 }, {}), { n: 1 })
+  })
+
+  it("should reject with the exception raised while importing the module", async () => {
+    pythonRunner = createPythonRunner("handler", `${fixturesPath}/raise_on_import`)
+
+    const expected = (err) => {
+      assert.strictEqual(err.name, "ValueError")
+      assert.strictEqual(err.message, "boom on import")
+      assert.match(err.stack, /raise_on_import\.py", line 4/)
+      return true
+    }
+
+    await assert.rejects(pythonRunner.run({}, {}), expected)
+    await assert.rejects(pythonRunner.run({}, {}), expected)
+  })
+
+  it("should reject when the module does not exist", async () => {
+    pythonRunner = createPythonRunner("handler", `${fixturesPath}/does_not_exist`)
+
+    await assert.rejects(pythonRunner.run({}, {}), { name: "ModuleNotFoundError" })
+  })
+
+  it("should reject when the handler does not exist in the module", async () => {
     pythonRunner = createPythonRunner("does_not_exist")
 
-    await assert.rejects(pythonRunner.run({}, {}), /exited/)
+    await assert.rejects(pythonRunner.run({}, {}), {
+      message: /does_not_exist/,
+      name: "AttributeError",
+    })
+  })
+
+  it("should load the module again after it could not be imported", async () => {
+    const dir = await mkdtemp(`${fixturesPath}/tmp`)
+
+    try {
+      // the helper itself is imported successfully, so python caches it
+      await writeFile(join(dir, "handler.py"), "from .helper import handler\n")
+      await writeFile(join(dir, "helper.py"), "")
+
+      pythonRunner = createPythonRunner("handler", `${dir}/handler`)
+
+      await assert.rejects(pythonRunner.run({}, {}), { name: "ImportError" })
+
+      await writeFile(join(dir, "helper.py"), "def handler(event, context):\n    return event\n")
+
+      assert.deepStrictEqual(await pythonRunner.run({ n: 1 }, {}), { n: 1 })
+    } finally {
+      await rm(dir, { force: true, recursive: true })
+    }
   })
 
   // the invocations below used to never settle

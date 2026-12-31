@@ -72,6 +72,16 @@ def json_default(value):
         return float(value)
     raise TypeError(repr(value) + ' is not JSON serializable')
 
+def dump_error(e, **kwargs):
+    return json.dumps({
+        '__offline_error__': {
+            'errorMessage': str(e),
+            'errorType': type(e).__name__,
+            'stackTrace': traceback.format_tb(e.__traceback__),
+            **kwargs,
+        }
+    })
+
 parser = argparse.ArgumentParser(
     prog='invoke',
     description='Runs a Lambda entry point (handler) with an optional event',
@@ -89,8 +99,22 @@ if __name__ == '__main__':
     # this is needed because you need to import from where you've executed sls
     sys.path.append('.')
 
-    module = import_module(args.handler_path.replace(os.sep, '.'))
-    handler = getattr(module, args.handler_name)
+    try:
+        module = import_module(args.handler_path.replace(os.sep, '.'))
+        handler = getattr(module, args.handler_name)
+    except Exception as e:
+        # the parent process only listens for a response during an invocation
+        sys.stdin.buffer.readline()
+
+        traceback.print_exc()
+
+        # the module might have printed text without a trailing newline
+        sys.stdout.write('\n')
+        sys.stdout.write(dump_error(e, isInitError=True))
+        sys.stdout.write('\n')
+
+        # NOTE: sys.exit() would wait for threads started by the module
+        os._exit(1)
 
     # Keep a reference to the original stdin so that we can continue to receive
     # input from the parent process.
@@ -128,13 +152,7 @@ if __name__ == '__main__':
         except Exception as e:
             traceback.print_exc()
 
-            data = json.dumps({
-                '__offline_error__': {
-                    'errorMessage': str(e),
-                    'errorType': type(e).__name__,
-                    'stackTrace': traceback.format_tb(e.__traceback__),
-                }
-            })
+            data = dump_error(e)
 
         # the handler might have printed text without a trailing newline, the
         # response has to be on its own line. PythonRunner.js does not log the
