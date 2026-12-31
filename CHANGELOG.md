@@ -2,7 +2,17 @@
 
 All notable changes to this project will be documented in this file. Dates are displayed in UTC.
 
+#### [v14.9.3](https://github.com/dherault/serverless-offline/compare/v14.9.2...v14.9.3)
+
+- fix: Settle python invocations when stdout is unterminated or replaced [`#1956`](https://github.com/dherault/serverless-offline/pull/1956)
+- fix: Preserve request cookies in HTTP API events [`#1955`](https://github.com/dherault/serverless-offline/pull/1955)
+- fix: Report errors raised while importing python handlers [`#1954`](https://github.com/dherault/serverless-offline/pull/1954)
+- fix: Report errors raised while importing python handlers [`#1823`](https://github.com/dherault/serverless-offline/issues/1823)
+- fix: Report python import errors when the module replaced stdout [`0cf6392`](https://github.com/dherault/serverless-offline/commit/0cf6392af70c47a0711dd704f862a399f264834c)
+
 #### [v14.9.2](https://github.com/dherault/serverless-offline/compare/v14.9.1...v14.9.2)
+
+> 29 December 2026
 
 - fix: Combine repeated headers in HTTP API events [`#1953`](https://github.com/dherault/serverless-offline/pull/1953)
 - fix: Decode the first token of repeated Authorization headers [`415c6d7`](https://github.com/dherault/serverless-offline/commit/415c6d705e1dac626eb2581b2fb69df622e8686a)
