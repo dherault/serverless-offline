@@ -213,6 +213,15 @@ describe("PythonRunner", function desc() {
     })
   })
 
+  it("should reject with the import exception when the module replaced stdout", async () => {
+    pythonRunner = createPythonRunner("handler", `${fixturesPath}/replaced_stdout_raise_on_import`)
+
+    await assert.rejects(pythonRunner.run({}, {}), {
+      message: "boom on import",
+      name: "ValueError",
+    })
+  })
+
   describe("logged output", function logDesc() {
     this.timeout(30_000)
 
