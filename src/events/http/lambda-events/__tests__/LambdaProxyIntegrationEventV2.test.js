@@ -2,6 +2,8 @@ import assert from "node:assert"
 import { Buffer } from "node:buffer"
 import { env } from "node:process"
 
+import { Server } from "@hapi/hapi"
+
 import LambdaProxyIntegrationEventV2 from "../LambdaProxyIntegrationEventV2.js"
 import RequestBuilderV2 from "./support/RequestBuilderV2.js"
 
@@ -22,6 +24,19 @@ function create(request, routeKey = "GET /fn1", additionalRequestContext = undef
     routeKey,
     additionalRequestContext,
   ).create()
+}
+
+function createServer(state) {
+  const server = new Server()
+
+  server.route({
+    handler: (request) => create(request),
+    method: "GET",
+    options: { state },
+    path: "/fn1",
+  })
+
+  return server
 }
 
 describe("LambdaProxyIntegrationEventV2", () => {
@@ -188,21 +203,47 @@ describe("LambdaProxyIntegrationEventV2", () => {
 
   describe("with cookies", () => {
     it("should return them as an array of name=value pairs", () => {
-      const request = new RequestBuilderV2("GET", "/fn1")
-        .addCookies({ bar: "2", foo: "1" })
-        .toObject()
+      const cookie = "bar=2; ; foo=1;"
+      const request = new RequestBuilderV2("GET", "/fn1").addHeader("Cookie", cookie).toObject()
 
       const event = create(request)
 
       assert.deepStrictEqual(event.cookies, ["bar=2", "foo=1"])
+      assert.strictEqual(event.headers.cookie, cookie)
     })
 
-    it("should flatten a repeated cookie", () => {
-      const request = new RequestBuilderV2("GET", "/fn1").addCookies({ foo: ["1", "2"] }).toObject()
+    for (const [description, cookie, expected] of [
+      ["preserve repeated cookies", "foo=1; foo=2", ["foo=1", "foo=2"]],
+      ["preserve double quotes", 'theme="dark"', ['theme="dark"']],
+      ["preserve equals signs in values", "token=abc==", ["token=abc=="]],
+      ["keep repeated names in order", "foo=1; bar=2; foo=3", ["foo=1", "bar=2", "foo=3"]],
+      ["omit cookies for empty segments", " ; ; ", undefined],
+    ]) {
+      it(`should ${description}`, () => {
+        const request = new RequestBuilderV2("GET", "/fn1").addHeader("Cookie", cookie).toObject()
 
-      const event = create(request)
+        assert.deepStrictEqual(create(request).cookies, expected)
+      })
+    }
 
-      assert.deepStrictEqual(event.cookies, ["foo=1", "foo=2"])
+    it("should return cookies which hapi does not parse", async () => {
+      // set by the disableCookieValidation option
+      const server = createServer({ failAction: "ignore", parse: false })
+
+      const { result } = await server.inject({
+        headers: { cookie: 'prefs={"lang":"en"}; foo=1' },
+        url: "/fn1",
+      })
+
+      assert.deepStrictEqual(result.cookies, ['prefs={"lang":"en"}', "foo=1"])
+    })
+
+    it("should be undefined for a request without cookies", async () => {
+      const server = createServer({ failAction: "error", parse: true })
+
+      const { result } = await server.inject("/fn1")
+
+      assert.strictEqual(result.cookies, undefined)
     })
   })
 
