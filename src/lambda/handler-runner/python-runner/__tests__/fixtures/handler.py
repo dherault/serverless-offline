@@ -7,6 +7,16 @@ def echo_handler(event, context):
     return event
 
 
+def print_handler(event, context):
+    print(event["text"], end="")
+    return 1
+
+
+def print_and_raise_handler(event, context):
+    print(event["text"], end="")
+    raise ValueError("boom")
+
+
 def none_handler(event, context):
     return None
 

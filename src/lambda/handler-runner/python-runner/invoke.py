@@ -136,5 +136,11 @@ if __name__ == '__main__':
                 }
             })
 
+        # the handler might have printed text without a trailing newline, the
+        # response has to be on its own line. PythonRunner.js does not log the
+        # empty line this leaves otherwise.
+        sys.stdout.write('\n')
         sys.stdout.write(data)
         sys.stdout.write('\n')
+        # the handler might have replaced stdout with a buffered stream
+        sys.stdout.flush()

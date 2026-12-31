@@ -17,6 +17,8 @@ export default class PythonRunner {
 
   static #payloadIdentifier = "__offline_payload__"
 
+  #emptyLinePending = false
+
   #env = null
 
   #handlerProcess = null
@@ -67,6 +69,22 @@ export default class PythonRunner {
     this.#handlerProcess.kill()
   }
 
+  // invoke.py writes a newline before the response, so an empty line directly
+  // before it was not printed by the handler. Hold an empty line back until the
+  // next line tells whether to log it.
+  // (string) => void
+  #logOutput(line) {
+    if (this.#emptyLinePending) {
+      log.notice("")
+    }
+
+    this.#emptyLinePending = line === ""
+
+    if (!this.#emptyLinePending) {
+      log.notice(line)
+    }
+  }
+
   // (string) => { error?: object, payload?: any }
   #parsePayload(value) {
     let error
@@ -86,11 +104,13 @@ export default class PythonRunner {
       // now let's see if we have a property __offline_payload__ or __offline_error__
       if (json && typeof json === "object" && hasOwn(json, PythonRunner.#payloadIdentifier)) {
         payload = json[PythonRunner.#payloadIdentifier]
+        this.#emptyLinePending = false
       } else if (json && typeof json === "object" && hasOwn(json, PythonRunner.#errorIdentifier)) {
         error = json[PythonRunner.#errorIdentifier]
+        this.#emptyLinePending = false
         // everything else is print(), logging, ...
       } else {
-        log.notice(item)
+        this.#logOutput(item)
       }
     }
 
