@@ -38,18 +38,18 @@ function urlEncode(x) {
   http://docs.aws.amazon.com/apigateway/latest/developerguide/api-gateway-mapping-template-reference.html
 */
 export default class VelocityContext {
-  #path = null
-
   #payload = null
 
   #request = null
 
+  #resourcePath = null
+
   #stage = null
 
-  constructor(request, stage, payload, path) {
-    this.#path = path
+  constructor(request, stage, payload, resourcePath) {
     this.#payload = payload
     this.#request = request
+    this.#resourcePath = resourcePath
     this.#stage = stage
   }
 
@@ -110,7 +110,7 @@ export default class VelocityContext {
         },
         requestId: crypto.randomUUID(),
         resourceId: "offlineContext_resourceId",
-        resourcePath: this.#path,
+        resourcePath: this.#resourcePath,
         stage: this.#stage,
       },
       input: {

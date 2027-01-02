@@ -211,7 +211,7 @@ export default class HttpServer {
     return result.unsupportedAuth ? null : result.authorizerName
   }
 
-  #configureAuthorization(endpoint, functionKey, method, path, resourcePath) {
+  #configureAuthorization(endpoint, functionKey, method, path, resourcePath, basePath) {
     if (!endpoint.authorizer) {
       return null
     }
@@ -295,6 +295,7 @@ export default class HttpServer {
       this.#serverless.service.provider,
       this.#lambda,
       resourcePath,
+      basePath,
     )
 
     // Set the auth scheme and strategy on the server
@@ -304,7 +305,7 @@ export default class HttpServer {
     return authStrategyName
   }
 
-  #setAuthorizationStrategy(endpoint, functionKey, method, path, resourcePath) {
+  #setAuthorizationStrategy(endpoint, functionKey, method, path, resourcePath, basePath) {
     /*
      *  The authentication strategy can be provided outside of this project
      *  by injecting the provider through a custom variable in the serverless.yml.
@@ -349,7 +350,7 @@ export default class HttpServer {
 
     return (
       jwtAuthStrategyName ??
-      this.#configureAuthorization(endpoint, functionKey, method, path, resourcePath)
+      this.#configureAuthorization(endpoint, functionKey, method, path, resourcePath, basePath)
     )
   }
 
@@ -366,6 +367,9 @@ export default class HttpServer {
       resourcePath,
       stage,
     } = params
+
+    // NOTE replace * added by generateHapiPath util so api gateway event is accurate
+    const eventResourcePath = resourcePath.replace("*", "+")
 
     return async (request, h) => {
       const requestPath = request.path.slice(basePath.length) || "/"
@@ -480,7 +484,7 @@ export default class HttpServer {
               request,
               stage,
               requestTemplate,
-              requestPath,
+              eventResourcePath,
             ).create()
           } catch (err) {
             return this.#reply502(
@@ -493,9 +497,6 @@ export default class HttpServer {
           event = request.payload || {}
         }
       } else if (integration === "AWS_PROXY") {
-        // NOTE replace * added by generateHapiPath util so api gateway event is accurate
-        const eventResourcePath = resourcePath.replace("*", "+")
-
         const lambdaProxyIntegrationEvent =
           endpoint.isHttpApi && endpoint.payload === "2.0"
             ? new LambdaProxyIntegrationEventV2(
@@ -503,6 +504,7 @@ export default class HttpServer {
                 stage,
                 endpoint.routeKey,
                 additionalRequestContext,
+                basePath,
               )
             : new LambdaProxyIntegrationEvent(
                 request,
@@ -695,7 +697,12 @@ export default class HttpServer {
             log.debug(`Using responseTemplate '${responseContentType}'`)
 
             try {
-              const reponseContext = new VelocityContext(request, stage, result).getContext()
+              const reponseContext = new VelocityContext(
+                request,
+                stage,
+                result,
+                eventResourcePath,
+              ).getContext()
 
               result = renderVelocityTemplateObject(
                 {
@@ -945,6 +952,7 @@ export default class HttpServer {
       method,
       path,
       resourcePath,
+      basePath,
     )
 
     let cors = null

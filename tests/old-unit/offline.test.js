@@ -1367,8 +1367,25 @@ describe("Offline error handling and startup", () => {
     const routeFixture = "tests/old-unit/fixtures/handler.route"
     const authorizerFixture = "tests/old-unit/fixtures/handler.routeAuthorizer"
 
+    const httpApiProviderConfig = (payloadVersion) => ({
+      httpApi: {
+        authorizers: {
+          routeAuthorizer: {
+            identitySource: "$request.header.Authorization",
+            payloadVersion,
+            type: "request",
+          },
+        },
+      },
+    })
+
     // NOTE: server.inject() has no rawHeaders, which the authorizer event is made from
-    const request = async (offlineOptions, event, url, providerConfig = {}) => {
+    const request = async (
+      offlineOptions,
+      event,
+      url,
+      { handler = routeFixture, payload = "1.0", providerConfig = {} } = {},
+    ) => {
       const serverlessBuilder = new ServerlessBuilder()
       serverlessBuilder.addProviderConfig(providerConfig)
 
@@ -1376,8 +1393,8 @@ describe("Offline error handling and startup", () => {
         .addFunctionConfig("routeAuthorizer", { events: [], handler: authorizerFixture })
         .addFunctionConfig("route", {
           events: [event],
-          handler: routeFixture,
-          httpApi: { payload: "1.0" },
+          handler,
+          httpApi: { payload },
         })
 
       const server = await offline.toObject()
@@ -1463,15 +1480,7 @@ describe("Offline error handling and startup", () => {
       }
 
       const result = await request({}, event, "/dev/1", {
-        httpApi: {
-          authorizers: {
-            routeAuthorizer: {
-              identitySource: "$request.header.Authorization",
-              payloadVersion: "1.0",
-              type: "request",
-            },
-          },
-        },
+        providerConfig: httpApiProviderConfig("1.0"),
       })
 
       assert.strictEqual(result.path, "/dev/1")
@@ -1487,6 +1496,71 @@ describe("Offline error handling and startup", () => {
       assert.strictEqual(result.path, "/files/a/b")
       assert.strictEqual(result.resource, "/files/{proxy+}")
       assert.strictEqual(result.resourcePath, "/files/{proxy+}")
+    })
+
+    ;[
+      { path: "/users/{id}", rawPath: "/users/1", url: "/users/1" },
+      {
+        options: { prefix: "prefix" },
+        path: "/users/{id}",
+        rawPath: "/users/1",
+        url: "/prefix/users/1",
+      },
+      { options: { prefix: "prefix" }, path: "/", rawPath: "/", url: "/prefix" },
+    ].forEach(({ options = {}, path, rawPath, url }) => {
+      it(`should have the rawPath ${rawPath} for ${url} with ${stringify(options)}`, async () => {
+        const event = {
+          httpApi: { authorizer: { name: "routeAuthorizer" }, method: "GET", path },
+        }
+
+        const result = await request(options, event, url, {
+          payload: "2.0",
+          providerConfig: httpApiProviderConfig("2.0"),
+        })
+
+        assert.strictEqual(result.rawPath, rawPath)
+        assert.strictEqual(result.httpPath, rawPath)
+        assert.strictEqual(result.authorizer.lambda.path, rawPath)
+      })
+    })
+
+    it("should keep the whole rawPath for the $default route", async () => {
+      const result = await request({ prefix: "prefix" }, { httpApi: "*" }, "/prefix/users/1", {
+        payload: "2.0",
+      })
+
+      assert.strictEqual(result.rawPath, "/prefix/users/1")
+    })
+
+    ;[
+      { path: "users/{id}", resourcePath: "/users/{id}", url: "/dev/users/1" },
+      { path: "files/{proxy+}", resourcePath: "/files/{proxy+}", url: "/dev/files/a/b" },
+      {
+        options: { prefix: "prefix" },
+        path: "users/{id}",
+        resourcePath: "/users/{id}",
+        url: "/prefix/dev/users/1",
+      },
+    ].forEach(({ options = {}, path, resourcePath, url }) => {
+      it(`should have the $context.resourcePath ${resourcePath} for ${url} with ${stringify(options)}`, async () => {
+        const event = {
+          http: {
+            integration: "lambda",
+            method: "GET",
+            path,
+            response: {
+              headers: { "Content-Type": "'application/json'" },
+              template: `{ "request": "$input.path('$')", "response": "$context.resourcePath" }`,
+            },
+          },
+        }
+
+        const result = await request(options, event, url, {
+          handler: "tests/old-unit/fixtures/handler.requestPath",
+        })
+
+        assert.deepStrictEqual(result, { request: resourcePath, response: resourcePath })
+      })
     })
   })
 
