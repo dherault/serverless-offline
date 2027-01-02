@@ -42,7 +42,7 @@ export default function createAuthScheme(authorizerOptions, provider, lambda) {
         const requestId = "random-request-id"
 
         const httpMethod = request.method.toUpperCase()
-        const resourcePath = request.route.path.replace(new RegExp(`^/${provider.stage}`), "")
+        const resourcePath = request.route.path.replace(new RegExp(`^/${provider.stage}(?=/|$)`), "")
 
         let event = {
           enhancedAuthContext: {},
