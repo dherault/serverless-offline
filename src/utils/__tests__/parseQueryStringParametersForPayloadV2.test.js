@@ -19,4 +19,16 @@ describe("parseQueryStringParametersForPayloadV2", () => {
       }
     })
   })
+
+  it("should keep an empty first value of a repeated key", () => {
+    const { searchParams } = new URL("/foo?a=&a=1", BASE_URL_PLACEHOLDER)
+
+    assert.deepEqual(parseQueryStringParametersForPayloadV2(searchParams), { a: ",1" })
+  })
+
+  it("should accept keys named like a member of Object.prototype", () => {
+    const { searchParams } = new URL("/foo?constructor=x", BASE_URL_PLACEHOLDER)
+
+    assert.deepEqual(parseQueryStringParametersForPayloadV2(searchParams), { constructor: "x" })
+  })
 })

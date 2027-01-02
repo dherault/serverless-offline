@@ -1,12 +1,14 @@
 import Boom from "@hapi/boom"
 
 import {
-  getRawQueryParams,
   nullIfEmpty,
+  parseCookiesForPayloadV2,
   parseHeaders,
+  parseHeadersForPayloadV2,
   parseMultiValueHeaders,
   parseMultiValueQueryStringParameters,
   parseQueryStringParameters,
+  parseQueryStringParametersForPayloadV2,
 } from "../../utils/index.js"
 import { log } from "../../utils/log.js"
 import authCanExecuteResource from "../authCanExecuteResource.js"
@@ -134,13 +136,17 @@ export default function createAuthScheme(authorizerOptions, provider, lambda) {
         }
 
         if (authorizerOptions.payloadVersion === "2.0") {
+          const { searchParams } = request.url
+
           event = {
             ...event,
+            cookies: parseCookiesForPayloadV2(request.headers.cookie),
+            headers: parseHeadersForPayloadV2(rawHeaders),
             identitySource: [finalAuthorization],
             pathParameters: nullIfEmpty(pathParams),
-            queryStringParameters: parseQueryStringParameters(url),
+            queryStringParameters: parseQueryStringParametersForPayloadV2(searchParams),
             rawPath: request.path,
-            rawQueryString: getRawQueryParams(url),
+            rawQueryString: searchParams.toString(),
             requestContext: {
               ...event.requestContext,
               http: {

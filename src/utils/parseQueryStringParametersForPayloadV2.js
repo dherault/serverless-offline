@@ -14,7 +14,7 @@ export default function parseQueryStringParametersForPayloadV2(searchParams) {
   }
 
   return keyValuePairs.reduce((previousValue, [key, value]) => {
-    if (!previousValue[key]) {
+    if (!Object.hasOwn(previousValue, key)) {
       return { ...previousValue, [key]: value }
     }
     return { ...previousValue, [key]: [previousValue[key], value].join(",") }
