@@ -7,18 +7,18 @@ import VelocityContext from "./VelocityContext.js"
 const { parse } = JSON
 
 export default class LambdaIntegrationEvent {
-  #path = null
-
   #request = null
 
   #requestTemplate = null
 
+  #resourcePath = null
+
   #stage = null
 
-  constructor(request, stage, requestTemplate, path) {
-    this.#path = path
+  constructor(request, stage, requestTemplate, resourcePath) {
     this.#request = request
     this.#requestTemplate = requestTemplate
+    this.#resourcePath = resourcePath
     this.#stage = stage
   }
 
@@ -43,7 +43,7 @@ export default class LambdaIntegrationEvent {
       this.#request,
       this.#stage,
       this.#request.payload || {},
-      this.#path,
+      this.#resourcePath,
     ).getContext()
 
     const event = renderVelocityTemplateObject(this.#requestTemplate, velocityContext)

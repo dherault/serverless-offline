@@ -219,10 +219,16 @@ exports.authorizer = async function authorizer(event) {
 }
 
 exports.routeAuthorizer = async function routeAuthorizer(event) {
-  const { methodArn, resource } = event
+  // payload version 2.0 has a routeArn, rawPath and routeKey instead
+  const { path, resource } = event
+  const methodArn = event.methodArn ?? event.routeArn
 
   return {
-    context: { methodArn, resource },
+    context: {
+      methodArn,
+      path: event.rawPath ?? path,
+      resource: resource ?? event.routeKey,
+    },
     policyDocument: {
       Statement: [{ Action: "execute-api:Invoke", Effect: "Allow", Resource: methodArn }],
       Version: "2012-10-17",
@@ -235,10 +241,17 @@ exports.route = async function route(event) {
   return {
     body: stringify({
       authorizer: event.requestContext.authorizer,
+      httpPath: event.requestContext.http?.path,
       path: event.path,
+      rawPath: event.rawPath,
       resource: event.resource,
       resourcePath: event.requestContext.resourcePath,
     }),
     statusCode: 200,
   }
+}
+
+// requestPath is $context.resourcePath in the default request template
+exports.requestPath = async function requestPath(event) {
+  return event.requestPath
 }

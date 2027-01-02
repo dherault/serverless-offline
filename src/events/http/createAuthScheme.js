@@ -18,8 +18,15 @@ const IDENTITY_SOURCE_TYPE_HEADER = "header"
 const IDENTITY_SOURCE_TYPE_QUERYSTRING = "querystring"
 const IDENTITY_SOURCE_TYPE_NONE = "none"
 
-// resourcePath: the path of the route, without the stage and the prefix of the local url
-export default function createAuthScheme(authorizerOptions, provider, lambda, resourcePath) {
+// basePath: the prefix and the stage, which are only in the local url
+// resourcePath: the path of the route, without the basePath
+export default function createAuthScheme(
+  authorizerOptions,
+  provider,
+  lambda,
+  resourcePath,
+  basePath = "",
+) {
   const authFunName = authorizerOptions.name
   let identitySourceField = "authorization"
   let identitySourceType = IDENTITY_SOURCE_TYPE_HEADER
@@ -145,7 +152,7 @@ export default function createAuthScheme(authorizerOptions, provider, lambda, re
             identitySource: [finalAuthorization],
             pathParameters: nullIfEmpty(pathParams),
             queryStringParameters: parseQueryStringParametersForPayloadV2(searchParams),
-            rawPath: request.path,
+            rawPath: request.path.slice(basePath.length) || "/",
             rawQueryString: searchParams.toString(),
             requestContext: {
               ...event.requestContext,

@@ -21,14 +21,18 @@ const { assign } = Object
 export default class LambdaProxyIntegrationEventV2 {
   #additionalRequestContext = null
 
+  #basePath = null
+
   #routeKey = null
 
   #request = null
 
   #stage = null
 
-  constructor(request, stage, routeKey, additionalRequestContext) {
+  // basePath: the start of the local url which is not part of the path, e.g. the prefix
+  constructor(request, stage, routeKey, additionalRequestContext, basePath = "") {
     this.#additionalRequestContext = additionalRequestContext || {}
+    this.#basePath = basePath
     this.#routeKey = routeKey
     this.#request = request
     this.#stage = stage
@@ -136,6 +140,7 @@ export default class LambdaProxyIntegrationEventV2 {
     } = this.#request
 
     const httpMethod = method.toUpperCase()
+    const rawPath = this.#request.url.pathname.slice(this.#basePath.length) || "/"
     const requestTime = formatToClfTime(received)
     const requestTimeEpoch = received
 
@@ -148,7 +153,7 @@ export default class LambdaProxyIntegrationEventV2 {
       queryStringParameters: this.#request.url.search
         ? parseQueryStringParametersForPayloadV2(this.#request.url.searchParams)
         : null,
-      rawPath: this.#request.url.pathname,
+      rawPath,
       rawQueryString: this.#request.url.searchParams.toString(),
       requestContext: {
         accountId: "offlineContext_accountId",
@@ -165,7 +170,7 @@ export default class LambdaProxyIntegrationEventV2 {
         domainPrefix: "offlineContext_domainPrefix",
         http: {
           method: httpMethod,
-          path: this.#request.url.pathname,
+          path: rawPath,
           protocol: "HTTP/1.1",
           sourceIp: remoteAddress,
           userAgent: _headers["user-agent"] || "",
