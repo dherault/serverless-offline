@@ -1362,6 +1362,116 @@ describe("Offline error handling and startup", () => {
       assert.strictEqual(res.headers["access-control-allow-origin"], "https://example.com")
     })
   })
+  describe("resource of the handler and authorizer events", () => {
+    const routeFixture = "tests/old-unit/fixtures/handler.route"
+    const authorizerFixture = "tests/old-unit/fixtures/handler.routeAuthorizer"
+
+    // NOTE: server.inject() has no rawHeaders, which the authorizer event is made from
+    const request = async (offlineOptions, event, url, providerConfig = {}) => {
+      const serverlessBuilder = new ServerlessBuilder()
+      serverlessBuilder.addProviderConfig(providerConfig)
+
+      offline = new OfflineBuilder(serverlessBuilder, { ...offlineOptions, httpPort: 0 })
+        .addFunctionConfig("routeAuthorizer", { events: [], handler: authorizerFixture })
+        .addFunctionConfig("route", {
+          events: [event],
+          handler: routeFixture,
+          httpApi: { payload: "1.0" },
+        })
+
+      const server = await offline.toObject()
+      await server.start()
+
+      const res = await fetch(new URL(url, server.info.uri), {
+        headers: { Authorization: "token" },
+      })
+
+      assert.strictEqual(res.status, 200)
+
+      return res.json()
+    }
+
+    ;[
+      { path: "users/{id}", resource: "/users/{id}", url: "/dev/users/1" },
+      { path: "/", resource: "/", url: "/dev" },
+      { path: "devices/{id}", resource: "/devices/{id}", url: "/dev/devices/1" },
+      { path: "dev/{id}", resource: "/dev/{id}", url: "/dev/dev/1" },
+      {
+        options: { noPrependStageInUrl: true },
+        path: "/",
+        resource: "/",
+        url: "/",
+      },
+      {
+        options: { noPrependStageInUrl: true },
+        path: "devices/{id}",
+        resource: "/devices/{id}",
+        url: "/devices/1",
+      },
+      {
+        options: { noPrependStageInUrl: true },
+        path: "dev/{id}",
+        resource: "/dev/{id}",
+        url: "/dev/1",
+      },
+      {
+        options: { noPrependStageInUrl: true },
+        path: "users/dev/{id}",
+        resource: "/users/dev/{id}",
+        url: "/users/dev/1",
+      },
+      {
+        options: { prefix: "prefix" },
+        path: "users/{id}",
+        resource: "/users/{id}",
+        url: "/prefix/dev/users/1",
+      },
+      {
+        options: { noPrependStageInUrl: true, prefix: "prefix" },
+        path: "users/{id}",
+        resource: "/users/{id}",
+        url: "/prefix/users/1",
+      },
+    ].forEach(({ options = {}, path, resource, url }) => {
+      it(`should be ${resource} for ${url} with ${stringify(options)}`, async () => {
+        const event = { http: { authorizer: "routeAuthorizer", method: "GET", path } }
+        const result = await request(options, event, url)
+
+        assert.strictEqual(result.resource, resource)
+        assert.strictEqual(result.authorizer.resource, resource)
+        assert.ok(result.authorizer.methodArn.endsWith(`/dev/GET${resource}`))
+      })
+    })
+
+    it("should keep a stage name at the start of an httpApi route", async () => {
+      const event = {
+        httpApi: { authorizer: { name: "routeAuthorizer" }, method: "GET", path: "/dev/{id}" },
+      }
+
+      const result = await request({}, event, "/dev/1", {
+        httpApi: {
+          authorizers: {
+            routeAuthorizer: {
+              identitySource: "$request.header.Authorization",
+              payloadVersion: "1.0",
+              type: "request",
+            },
+          },
+        },
+      })
+
+      assert.strictEqual(result.authorizer.resource, "/dev/{id}")
+      assert.ok(result.authorizer.methodArn.endsWith("/dev/GET/dev/{id}"))
+    })
+
+    it("should have a proxy path parameter in the resource of the handler", async () => {
+      const event = { http: { method: "GET", path: "files/{proxy+}" } }
+      const result = await request({}, event, "/dev/files/a/b")
+
+      assert.strictEqual(result.resource, "/files/{proxy+}")
+    })
+  })
+
   describe("with a customAuthenticationProvider", () => {
     const createOffline = (provider) =>
       new OfflineBuilder(new ServerlessBuilder({ serviceDir: cwd() }))

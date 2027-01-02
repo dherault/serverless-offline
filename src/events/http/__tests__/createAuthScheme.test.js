@@ -5,12 +5,7 @@ import Hapi from "@hapi/hapi"
 
 import createAuthScheme from "../createAuthScheme.js"
 
-async function captureEvent(
-  payloadVersion,
-  path,
-  headers = ["Authorization", "test-token"],
-  routePath = "/test",
-) {
+async function captureEvent(payloadVersion, path, headers = ["Authorization", "test-token"]) {
   let event
   const lambda = {
     get: () => ({
@@ -33,6 +28,7 @@ async function captureEvent(
       { name: "authorize", payloadVersion, type: "request" },
       { region: "us-east-1", stage: "dev" },
       lambda,
+      "/test",
     ),
   )
   server.auth.strategy("authorize", "request-authorizer")
@@ -40,7 +36,7 @@ async function captureEvent(
     handler: () => "ok",
     method: "GET",
     options: { auth: "authorize" },
-    path: routePath,
+    path: "/test",
   })
 
   await server.start()
@@ -131,15 +127,5 @@ describe("createAuthScheme", () => {
     assert.deepStrictEqual(event.multiValueQueryStringParameters, {
       parameter1: ["value1", "value2"],
     })
-  })
-
-  it("only removes the stage as a whole segment of the path", async () => {
-    const withStage = await captureEvent("1.0", "/dev/devices/1", undefined, "/dev/devices/{id}")
-    const withoutStage = await captureEvent("1.0", "/devices/1", undefined, "/devices/{id}")
-
-    for (const event of [withStage, withoutStage]) {
-      assert.strictEqual(event.resource, "/devices/{id}")
-      assert.ok(event.methodArn.endsWith("/dev/GET/devices/{id}"))
-    }
   })
 })

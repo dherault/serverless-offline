@@ -217,3 +217,26 @@ exports.authorizer = async function authorizer(event) {
     statusCode: 200,
   }
 }
+
+exports.routeAuthorizer = async function routeAuthorizer(event) {
+  const { methodArn, resource } = event
+
+  return {
+    context: { methodArn, resource },
+    policyDocument: {
+      Statement: [{ Action: "execute-api:Invoke", Effect: "Allow", Resource: methodArn }],
+      Version: "2012-10-17",
+    },
+    principalId: "user",
+  }
+}
+
+exports.route = async function route(event) {
+  return {
+    body: stringify({
+      authorizer: event.requestContext.authorizer,
+      resource: event.resource,
+    }),
+    statusCode: 200,
+  }
+}

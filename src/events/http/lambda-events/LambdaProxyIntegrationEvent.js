@@ -28,17 +28,17 @@ export default class LambdaProxyIntegrationEvent {
 
   #path = null
 
-  #routeKey = null
-
   #request = null
+
+  #resource = null
 
   #stage = null
 
-  constructor(request, stage, path, routeKey, additionalRequestContext) {
+  constructor(request, stage, path, resource, additionalRequestContext) {
     this.#additionalRequestContext = additionalRequestContext || {}
     this.#path = path
-    this.#routeKey = routeKey
     this.#request = request
+    this.#resource = resource
     this.#stage = stage
   }
 
@@ -152,10 +152,6 @@ export default class LambdaProxyIntegrationEvent {
     const httpMethod = method.toUpperCase()
     const requestTime = formatToClfTime(received)
     const requestTimeEpoch = received
-    // NOTE replace * added by generateHapiPath util so api gateway event is accurate
-    const resource =
-      this.#routeKey ||
-      route.path.replace(new RegExp(`/${this.#stage}(?=/|$)`), "").replace("*", "+")
 
     return {
       body,
@@ -220,7 +216,7 @@ export default class LambdaProxyIntegrationEvent {
         resourcePath: route.path,
         stage: this.#stage,
       },
-      resource,
+      resource: this.#resource,
       stageVariables: null,
     }
   }
