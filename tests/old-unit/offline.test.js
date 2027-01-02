@@ -1362,7 +1362,8 @@ describe("Offline error handling and startup", () => {
       assert.strictEqual(res.headers["access-control-allow-origin"], "https://example.com")
     })
   })
-  describe("resource of the handler and authorizer events", () => {
+
+  describe("path and resource of the handler and authorizer events", () => {
     const routeFixture = "tests/old-unit/fixtures/handler.route"
     const authorizerFixture = "tests/old-unit/fixtures/handler.routeAuthorizer"
 
@@ -1392,52 +1393,65 @@ describe("Offline error handling and startup", () => {
     }
 
     ;[
-      { path: "users/{id}", resource: "/users/{id}", url: "/dev/users/1" },
-      { path: "/", resource: "/", url: "/dev" },
-      { path: "devices/{id}", resource: "/devices/{id}", url: "/dev/devices/1" },
-      { path: "dev/{id}", resource: "/dev/{id}", url: "/dev/dev/1" },
+      { eventPath: "/users/1", path: "users/{id}", resource: "/users/{id}", url: "/dev/users/1" },
+      { eventPath: "/", path: "/", resource: "/", url: "/dev" },
       {
+        eventPath: "/devices/1",
+        path: "devices/{id}",
+        resource: "/devices/{id}",
+        url: "/dev/devices/1",
+      },
+      { eventPath: "/dev/1", path: "dev/{id}", resource: "/dev/{id}", url: "/dev/dev/1" },
+      {
+        eventPath: "/",
         options: { noPrependStageInUrl: true },
         path: "/",
         resource: "/",
         url: "/",
       },
       {
+        eventPath: "/devices/1",
         options: { noPrependStageInUrl: true },
         path: "devices/{id}",
         resource: "/devices/{id}",
         url: "/devices/1",
       },
       {
+        eventPath: "/dev/1",
         options: { noPrependStageInUrl: true },
         path: "dev/{id}",
         resource: "/dev/{id}",
         url: "/dev/1",
       },
       {
+        eventPath: "/users/dev/1",
         options: { noPrependStageInUrl: true },
         path: "users/dev/{id}",
         resource: "/users/dev/{id}",
         url: "/users/dev/1",
       },
       {
+        eventPath: "/users/1",
         options: { prefix: "prefix" },
         path: "users/{id}",
         resource: "/users/{id}",
         url: "/prefix/dev/users/1",
       },
       {
+        eventPath: "/users/1",
         options: { noPrependStageInUrl: true, prefix: "prefix" },
         path: "users/{id}",
         resource: "/users/{id}",
         url: "/prefix/users/1",
       },
-    ].forEach(({ options = {}, path, resource, url }) => {
+    ].forEach(({ eventPath, options = {}, path, resource, url }) => {
       it(`should be ${resource} for ${url} with ${stringify(options)}`, async () => {
         const event = { http: { authorizer: "routeAuthorizer", method: "GET", path } }
         const result = await request(options, event, url)
 
+        assert.strictEqual(result.path, eventPath)
         assert.strictEqual(result.resource, resource)
+        assert.strictEqual(result.resourcePath, resource)
         assert.strictEqual(result.authorizer.resource, resource)
         assert.ok(result.authorizer.methodArn.endsWith(`/dev/GET${resource}`))
       })
@@ -1460,6 +1474,8 @@ describe("Offline error handling and startup", () => {
         },
       })
 
+      assert.strictEqual(result.path, "/dev/1")
+      assert.strictEqual(result.resourcePath, "/dev/{id}")
       assert.strictEqual(result.authorizer.resource, "/dev/{id}")
       assert.ok(result.authorizer.methodArn.endsWith("/dev/GET/dev/{id}"))
     })
@@ -1468,7 +1484,9 @@ describe("Offline error handling and startup", () => {
       const event = { http: { method: "GET", path: "files/{proxy+}" } }
       const result = await request({}, event, "/dev/files/a/b")
 
+      assert.strictEqual(result.path, "/files/a/b")
       assert.strictEqual(result.resource, "/files/{proxy+}")
+      assert.strictEqual(result.resourcePath, "/files/{proxy+}")
     })
   })
 

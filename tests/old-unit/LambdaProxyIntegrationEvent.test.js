@@ -585,9 +585,16 @@ describe("LambdaProxyIntegrationEvent", () => {
     let lambdaProxyIntegrationEvent
 
     beforeEach(() => {
-      lambdaProxyIntegrationEvent = new LambdaProxyIntegrationEvent(request, stage, null, null, {
-        operationName: "getFunctionOne",
-      }).create()
+      lambdaProxyIntegrationEvent = new LambdaProxyIntegrationEvent(
+        request,
+        stage,
+        null,
+        null,
+        null,
+        {
+          operationName: "getFunctionOne",
+        },
+      ).create()
     })
 
     it("should have operation name", () => {

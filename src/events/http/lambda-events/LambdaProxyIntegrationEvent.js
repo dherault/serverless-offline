@@ -32,13 +32,16 @@ export default class LambdaProxyIntegrationEvent {
 
   #resource = null
 
+  #resourcePath = null
+
   #stage = null
 
-  constructor(request, stage, path, resource, additionalRequestContext) {
+  constructor(request, stage, path, resource, resourcePath, additionalRequestContext) {
     this.#additionalRequestContext = additionalRequestContext || {}
     this.#path = path
     this.#request = request
     this.#resource = resource
+    this.#resourcePath = resourcePath
     this.#stage = stage
   }
 
@@ -146,7 +149,6 @@ export default class LambdaProxyIntegrationEvent {
       headers: _headers,
       info: { received, remoteAddress },
       method,
-      route,
     } = this.#request
 
     const httpMethod = method.toUpperCase()
@@ -213,7 +215,7 @@ export default class LambdaProxyIntegrationEvent {
         requestTime,
         requestTimeEpoch,
         resourceId: "offlineContext_resourceId",
-        resourcePath: route.path,
+        resourcePath: this.#resourcePath,
         stage: this.#stage,
       },
       resource: this.#resource,
