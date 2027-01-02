@@ -19,6 +19,7 @@ describe("parseQueryStringParametersForPayloadV2", () => {
       }
     })
   })
+
   it("should keep an empty first value of a repeated key", () => {
     const { searchParams } = new URL("/foo?a=&a=1", BASE_URL_PLACEHOLDER)
 

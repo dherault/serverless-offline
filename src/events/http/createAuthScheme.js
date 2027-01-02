@@ -2,6 +2,7 @@ import Boom from "@hapi/boom"
 
 import {
   nullIfEmpty,
+  parseCookiesForPayloadV2,
   parseHeaders,
   parseHeadersForPayloadV2,
   parseMultiValueHeaders,
@@ -139,6 +140,7 @@ export default function createAuthScheme(authorizerOptions, provider, lambda) {
 
           event = {
             ...event,
+            cookies: parseCookiesForPayloadV2(request.headers.cookie),
             headers: parseHeadersForPayloadV2(rawHeaders),
             identitySource: [finalAuthorization],
             pathParameters: nullIfEmpty(pathParams),

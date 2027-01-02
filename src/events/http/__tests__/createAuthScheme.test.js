@@ -89,6 +89,23 @@ describe("createAuthScheme", () => {
       assert.deepStrictEqual(event.queryStringParameters, { a: "x&y" })
       assert.strictEqual(event.rawQueryString, "a=x%26y")
     })
+
+    it("has the cookies of the request", async () => {
+      const event = await captureEvent("2.0", "/test", [
+        "Authorization",
+        "test-token",
+        "Cookie",
+        "a=1; b=2",
+      ])
+
+      assert.deepStrictEqual(event.cookies, ["a=1", "b=2"])
+    })
+
+    it("has no cookies when the request has none", async () => {
+      const event = await captureEvent("2.0", "/test")
+
+      assert.strictEqual(event.cookies, undefined)
+    })
   })
 
   it("retains header casing, last values and multi-value fields for payload 1.0", async () => {

@@ -7,6 +7,7 @@ import {
   detectEncoding,
   formatToClfTime,
   nullIfEmpty,
+  parseCookiesForPayloadV2,
   parseHeadersForPayloadV2,
   parseQueryStringParametersForPayloadV2,
 } from "../../../utils/index.js"
@@ -138,14 +139,9 @@ export default class LambdaProxyIntegrationEventV2 {
     const requestTime = formatToClfTime(received)
     const requestTimeEpoch = received
 
-    const cookies = _headers.cookie
-      ?.split(";")
-      .map((cookie) => cookie.trim())
-      .filter(Boolean)
-
     return {
       body,
-      cookies: cookies?.length ? cookies : undefined,
+      cookies: parseCookiesForPayloadV2(_headers.cookie),
       headers,
       isBase64Encoded,
       pathParameters: nullIfEmpty(pathParams),
