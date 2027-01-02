@@ -50,6 +50,7 @@ export default function createAuthScheme(
         const requestId = "random-request-id"
 
         const httpMethod = request.method.toUpperCase()
+        const requestPath = request.path.slice(basePath.length) || "/"
 
         let event = {
           enhancedAuthContext: {},
@@ -123,7 +124,7 @@ export default function createAuthScheme(
             methodArn,
             multiValueHeaders: parseMultiValueHeaders(rawHeaders),
             multiValueQueryStringParameters: parseMultiValueQueryStringParameters(url),
-            path: request.path,
+            path: requestPath,
             pathParameters: nullIfEmpty(pathParams),
             queryStringParameters: parseQueryStringParameters(url),
             requestContext: {
@@ -152,7 +153,7 @@ export default function createAuthScheme(
             identitySource: [finalAuthorization],
             pathParameters: nullIfEmpty(pathParams),
             queryStringParameters: parseQueryStringParametersForPayloadV2(searchParams),
-            rawPath: request.path.slice(basePath.length) || "/",
+            rawPath: requestPath,
             rawQueryString: searchParams.toString(),
             requestContext: {
               ...event.requestContext,

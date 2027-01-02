@@ -1469,6 +1469,7 @@ describe("Offline error handling and startup", () => {
         assert.strictEqual(result.path, eventPath)
         assert.strictEqual(result.resource, resource)
         assert.strictEqual(result.resourcePath, resource)
+        assert.strictEqual(result.authorizer.path, eventPath)
         assert.strictEqual(result.authorizer.resource, resource)
         assert.ok(result.authorizer.methodArn.endsWith(`/dev/GET${resource}`))
       })
@@ -1485,8 +1486,22 @@ describe("Offline error handling and startup", () => {
 
       assert.strictEqual(result.path, "/dev/1")
       assert.strictEqual(result.resourcePath, "/dev/{id}")
+      assert.strictEqual(result.authorizer.path, "/dev/1")
       assert.strictEqual(result.authorizer.resource, "/dev/{id}")
       assert.ok(result.authorizer.methodArn.endsWith("/dev/GET/dev/{id}"))
+    })
+
+    it("should not have the prefix in the path of a 1.0 authorizer of an httpApi route", async () => {
+      const event = {
+        httpApi: { authorizer: { name: "routeAuthorizer" }, method: "GET", path: "/users/{id}" },
+      }
+
+      const result = await request({ prefix: "prefix" }, event, "/prefix/users/1", {
+        providerConfig: httpApiProviderConfig("1.0"),
+      })
+
+      assert.strictEqual(result.path, "/users/1")
+      assert.strictEqual(result.authorizer.path, "/users/1")
     })
 
     it("should have a proxy path parameter in the resource of the handler", async () => {
