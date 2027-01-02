@@ -211,7 +211,7 @@ export default class HttpServer {
     return result.unsupportedAuth ? null : result.authorizerName
   }
 
-  #configureAuthorization(endpoint, functionKey, method, path) {
+  #configureAuthorization(endpoint, functionKey, method, path, resourcePath) {
     if (!endpoint.authorizer) {
       return null
     }
@@ -294,6 +294,7 @@ export default class HttpServer {
       authorizerOptions,
       this.#serverless.service.provider,
       this.#lambda,
+      resourcePath,
     )
 
     // Set the auth scheme and strategy on the server
@@ -303,7 +304,7 @@ export default class HttpServer {
     return authStrategyName
   }
 
-  #setAuthorizationStrategy(endpoint, functionKey, method, path) {
+  #setAuthorizationStrategy(endpoint, functionKey, method, path, resourcePath) {
     /*
      *  The authentication strategy can be provided outside of this project
      *  by injecting the provider through a custom variable in the serverless.yml.
@@ -346,7 +347,10 @@ export default class HttpServer {
       return null
     }
 
-    return jwtAuthStrategyName ?? this.#configureAuthorization(endpoint, functionKey, method, path)
+    return (
+      jwtAuthStrategyName ??
+      this.#configureAuthorization(endpoint, functionKey, method, path, resourcePath)
+    )
   }
 
   #createHapiHandler(params) {
@@ -358,6 +362,7 @@ export default class HttpServer {
       hapiPath,
       method,
       protectedRoute,
+      resourcePath,
       stage,
     } = params
 
@@ -502,7 +507,8 @@ export default class HttpServer {
                 request,
                 stage,
                 requestPath,
-                endpoint.isHttpApi ? endpoint.routeKey : null,
+                // NOTE replace * added by generateHapiPath util so api gateway event is accurate
+                endpoint.isHttpApi ? endpoint.routeKey : resourcePath.replace("*", "+"),
                 additionalRequestContext,
               )
 
@@ -922,7 +928,20 @@ export default class HttpServer {
       stage: endpoint.isHttpApi || this.#options.noPrependStageInUrl ? null : stage,
     })
 
-    const authStrategyName = this.#setAuthorizationStrategy(endpoint, functionKey, method, path)
+    // the path of the route on API Gateway. It can't be derived from hapiPath, where the
+    // stage and the prefix look the same as any other segment
+    const resourcePath =
+      path === "$default"
+        ? hapiPath
+        : generateHapiPath(path, { noPrependStageInUrl: true }, this.#serverless)
+
+    const authStrategyName = this.#setAuthorizationStrategy(
+      endpoint,
+      functionKey,
+      method,
+      path,
+      resourcePath,
+    )
 
     let cors = null
     if (endpoint.cors) {
@@ -1000,6 +1019,7 @@ export default class HttpServer {
       hapiPath,
       method,
       protectedRoute,
+      resourcePath,
       stage,
     })
 

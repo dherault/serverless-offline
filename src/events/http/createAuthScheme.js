@@ -18,7 +18,8 @@ const IDENTITY_SOURCE_TYPE_HEADER = "header"
 const IDENTITY_SOURCE_TYPE_QUERYSTRING = "querystring"
 const IDENTITY_SOURCE_TYPE_NONE = "none"
 
-export default function createAuthScheme(authorizerOptions, provider, lambda) {
+// resourcePath: the path of the route, without the stage and the prefix of the local url
+export default function createAuthScheme(authorizerOptions, provider, lambda, resourcePath) {
   const authFunName = authorizerOptions.name
   let identitySourceField = "authorization"
   let identitySourceType = IDENTITY_SOURCE_TYPE_HEADER
@@ -42,10 +43,6 @@ export default function createAuthScheme(authorizerOptions, provider, lambda) {
         const requestId = "random-request-id"
 
         const httpMethod = request.method.toUpperCase()
-        const resourcePath = request.route.path.replace(
-          new RegExp(`^/${provider.stage}(?=/|$)`),
-          "",
-        )
 
         let event = {
           enhancedAuthContext: {},
