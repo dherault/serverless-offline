@@ -153,7 +153,9 @@ export default class LambdaProxyIntegrationEvent {
     const requestTime = formatToClfTime(received)
     const requestTimeEpoch = received
     // NOTE replace * added by generateHapiPath util so api gateway event is accurate
-    const resource = this.#routeKey || route.path.replace(`/${this.#stage}`, "").replace("*", "+")
+    const resource =
+      this.#routeKey ||
+      route.path.replace(new RegExp(`/${this.#stage}(?=/|$)`), "").replace("*", "+")
 
     return {
       body,

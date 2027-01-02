@@ -578,6 +578,17 @@ describe("LambdaProxyIntegrationEvent", () => {
     })
   })
 
+  describe("with a route path that starts with the name of the stage", () => {
+    ;["/dev/devices/{id}", "/devices/{id}"].forEach((path) => {
+      it(`should have the expected resource for ${path}`, () => {
+        const request = new RequestBuilder("GET", path).toObject()
+        const { resource } = new LambdaProxyIntegrationEvent(request, stage).create()
+
+        assert.strictEqual(resource, "/devices/{id}")
+      })
+    })
+  })
+
   describe("with operation name", () => {
     const requestBuilder = new RequestBuilder("GET", "/fn1")
     const request = requestBuilder.toObject()
