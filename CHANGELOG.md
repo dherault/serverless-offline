@@ -2,7 +2,14 @@
 
 All notable changes to this project will be documented in this file. Dates are displayed in UTC.
 
+#### [v14.9.4](https://github.com/dherault/serverless-offline/compare/v14.9.3...v14.9.4)
+
+- fix: Build payload 2.0 authorizer events like the HTTP API does [`#1957`](https://github.com/dherault/serverless-offline/pull/1957)
+- fix: Add cookies to the payload 2.0 authorizer event [`6718d3c`](https://github.com/dherault/serverless-offline/commit/6718d3c8ed68ba4fcac13a5a1deca46b3de7d930)
+
 #### [v14.9.3](https://github.com/dherault/serverless-offline/compare/v14.9.2...v14.9.3)
+
+> 31 December 2026
 
 - fix: Settle python invocations when stdout is unterminated or replaced [`#1956`](https://github.com/dherault/serverless-offline/pull/1956)
 - fix: Preserve request cookies in HTTP API events [`#1955`](https://github.com/dherault/serverless-offline/pull/1955)
