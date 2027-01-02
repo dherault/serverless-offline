@@ -356,6 +356,7 @@ export default class HttpServer {
   #createHapiHandler(params) {
     const {
       additionalRequestContext,
+      basePath,
       endpoint,
       functionKey,
       hapiMethod,
@@ -367,10 +368,7 @@ export default class HttpServer {
     } = params
 
     return async (request, h) => {
-      const requestPath =
-        endpoint.isHttpApi || this.#options.noPrependStageInUrl
-          ? request.path
-          : request.path.slice(`/${stage}`.length)
+      const requestPath = request.path.slice(basePath.length) || "/"
 
       // payload processing
       const encoding = detectEncoding(request)
@@ -495,6 +493,9 @@ export default class HttpServer {
           event = request.payload || {}
         }
       } else if (integration === "AWS_PROXY") {
+        // NOTE replace * added by generateHapiPath util so api gateway event is accurate
+        const eventResourcePath = resourcePath.replace("*", "+")
+
         const lambdaProxyIntegrationEvent =
           endpoint.isHttpApi && endpoint.payload === "2.0"
             ? new LambdaProxyIntegrationEventV2(
@@ -507,8 +508,8 @@ export default class HttpServer {
                 request,
                 stage,
                 requestPath,
-                // NOTE replace * added by generateHapiPath util so api gateway event is accurate
-                endpoint.isHttpApi ? endpoint.routeKey : resourcePath.replace("*", "+"),
+                endpoint.isHttpApi ? endpoint.routeKey : eventResourcePath,
+                eventResourcePath,
                 additionalRequestContext,
               )
 
@@ -935,6 +936,9 @@ export default class HttpServer {
         ? hapiPath
         : generateHapiPath(path, { noPrependStageInUrl: true }, this.#serverless)
 
+    // the prefix and the stage, which are only in the local url
+    const basePath = resourcePath === "/" ? hapiPath : hapiPath.slice(0, -resourcePath.length)
+
     const authStrategyName = this.#setAuthorizationStrategy(
       endpoint,
       functionKey,
@@ -1013,6 +1017,7 @@ export default class HttpServer {
 
     const hapiHandler = this.#createHapiHandler({
       additionalRequestContext,
+      basePath,
       endpoint,
       functionKey,
       hapiMethod,

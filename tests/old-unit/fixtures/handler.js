@@ -235,7 +235,9 @@ exports.route = async function route(event) {
   return {
     body: stringify({
       authorizer: event.requestContext.authorizer,
+      path: event.path,
       resource: event.resource,
+      resourcePath: event.requestContext.resourcePath,
     }),
     statusCode: 200,
   }
